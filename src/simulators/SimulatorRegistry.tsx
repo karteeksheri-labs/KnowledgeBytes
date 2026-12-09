@@ -45,6 +45,42 @@ const SIMULATOR_MAP: Record<
     import('./ChatSystemLab').then((m) => ({ default: m.ChatSystemLab }))
   ),
   'news-feed': lazy(() => import('./NewsFeedLab').then((m) => ({ default: m.NewsFeedLab }))),
+  'cpu-pipeline': lazy(() =>
+    import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.CpuPipelineLab }))
+  ),
+  'thermal-cooler': lazy(() =>
+    import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.ThermalCoolerLab }))
+  ),
+  'gpu-parallel': lazy(() =>
+    import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.GpuParallelLab }))
+  ),
+  'ram-channels': lazy(() =>
+    import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.RamChannelsLab }))
+  ),
+  'nvme-nand': lazy(() =>
+    import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.NvmeNandLab }))
+  ),
+  'hdd-mechanics': lazy(() =>
+    import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.HddMechanicsLab }))
+  ),
+  'motherboard-bus': lazy(() =>
+    import('./hardware/HardwareSimulators').then((m) => ({ default: m.MotherboardBusLab }))
+  ),
+  'uefi-boot': lazy(() =>
+    import('./hardware/HardwareSimulators').then((m) => ({ default: m.UefiBootLab }))
+  ),
+  'pcie-lanes': lazy(() =>
+    import('./hardware/HardwareSimulators').then((m) => ({ default: m.PcieLanesLab }))
+  ),
+  'psu-rails': lazy(() =>
+    import('./hardware/HardwareSimulators').then((m) => ({ default: m.PsuRailsLab }))
+  ),
+  'chassis-airflow': lazy(() =>
+    import('./hardware/HardwareSimulators').then((m) => ({ default: m.ChassisAirflowLab }))
+  ),
+  'display-io': lazy(() =>
+    import('./hardware/HardwareSimulators').then((m) => ({ default: m.DisplayIoLab }))
+  ),
 };
 
 export const SimulatorRenderer: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {

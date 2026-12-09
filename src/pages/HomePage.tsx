@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
+  Box,
   CheckCircle2,
   FlaskConical,
-  GitFork,
   Layers,
   Sparkles,
   Terminal,
 } from 'lucide-react';
-import { systemDesignTrack, upcomingTracks } from '@/data/systemDesignTrack';
+import { ALL_TRACKS, upcomingTracks } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
 
 export const HomePage: React.FC = () => {
@@ -18,10 +18,12 @@ export const HomePage: React.FC = () => {
   const [heroDemoMode, setHeroDemoMode] = useState<'CP' | 'AP'>('CP');
   const [heroCut, setHeroCut] = useState(false);
 
-  const completedCount = progress.completedLessons.length;
-  const totalCount = systemDesignTrack.lessons.length;
-  const resumeSlug =
-    progress.lastVisitedSlug ?? systemDesignTrack.lessons[0].slug;
+  const totalCount = ALL_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0);
+  const completedCount = ALL_TRACKS.reduce(
+    (acc, t) => acc + t.lessons.filter((l) => progress.completedLessons.includes(l.slug)).length,
+    0
+  );
+  const totalModules = ALL_TRACKS.reduce((acc, t) => acc + t.modules.length, 0);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14 space-y-16">
@@ -35,47 +37,41 @@ export const HomePage: React.FC = () => {
 
           <h1 className="text-4xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-5xl leading-[1.1]">
             Don’t just memorize diagrams.{' '}
-            <span className="text-[var(--accent-primary)]">Simulate the system.</span>
+            <span className="text-[var(--accent-primary)]">Simulate &amp; dissect the system.</span>
           </h1>
 
           <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
-            KnowledgeBytes turns complex distributed systems and architecture concepts into
-            hands-on interactive labs. Break network links, trigger cache stampedes, elect Raft
-            leaders, and build lasting engineering intuition.
+            KnowledgeBytes turns complex engineering domains into hands-on interactive labs.
+            Explore distributed architectures with live telemetry, or rotate 3D computer hardware
+            models to inspect every silicon die, bus, and rail.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              to={`/system-design/${resumeSlug}`}
+              to="/courses/system-design"
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 py-3 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
             >
-              {completedCount > 0 ? 'Continue Learning' : 'Start Interactive Course'}
+              <BookOpen className="h-4 w-4" />
+              System Design Course
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              to="/system-design"
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+              to="/courses/computer-hardware/explore-3d"
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-emerald-500/50 bg-emerald-500/10 px-5 py-3 text-sm font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-500 transition-colors"
             >
-              <BookOpen className="h-4 w-4" />
-              Browse 5 Modules
-            </Link>
-            <Link
-              to="/graph"
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              <GitFork className="h-4 w-4" />
-              Concept Graph
+              <Box className="h-4 w-4" />
+              3D Computer Hardware Lab
             </Link>
           </div>
 
           <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <FlaskConical className="h-4 w-4 text-[var(--accent-primary)]" />
-              18 Live Simulators
+              {totalCount} Interactive Labs &amp; 3D Models
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Layers className="h-4 w-4 text-emerald-500" />
-              5 Structured Modules
+              {ALL_TRACKS.length} Courses · {totalModules} Modules
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium">
               <CheckCircle2 className="h-4 w-4 text-amber-500" />
@@ -158,87 +154,121 @@ export const HomePage: React.FC = () => {
 
             <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-2 text-xs text-[var(--text-secondary)]">
               Click <strong>{heroCut ? 'LINK CUT' : 'SYNC'}</strong> or toggle{' '}
-              <strong>CP / AP</strong> above—every single concept in KnowledgeBytes works like
-              this.
+              <strong>CP / AP</strong> above—every concept in KnowledgeBytes pairs mental models
+              with direct interaction.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Flagship & Upcoming Knowledge Tracks */}
+      {/* Multi-Course Catalog */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              Knowledge Tracks
+              Knowledge Database Courses
             </h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Structured interactive courses designed for deep mental models, starting with System
-              Design.
+              Choose a course track below or switch anytime from the top{' '}
+              <strong>Courses ▾</strong> menu.
             </p>
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-3">
-          {/* Active Flagship Track */}
-          <Link
-            to="/system-design"
-            className="lg:col-span-2 group rounded-2xl border-2 border-[var(--accent-primary)]/40 bg-[var(--bg-surface)] p-6 shadow-xs hover:border-[var(--accent-primary)] transition-all"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[var(--accent-primary-soft)] px-3 py-1 font-mono text-xs font-bold text-[var(--accent-primary)]">
-                FLAGSHIP COURSE · ACTIVE
-              </span>
-              <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
-                18 Interactive Labs · 5 Modules
-              </span>
-            </div>
-            <h3 className="mt-4 text-xl font-extrabold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-              {systemDesignTrack.title}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-              {systemDesignTrack.description}
-            </p>
+        <div className="grid gap-5 lg:grid-cols-2">
+          {ALL_TRACKS.map((track) => {
+            const done = track.lessons.filter((l) =>
+              progress.completedLessons.includes(l.slug)
+            ).length;
+            const trackPct = Math.round((done / track.lessons.length) * 100);
 
-            <div className="mt-5 flex flex-wrap gap-2">
-              {systemDesignTrack.modules.map((mod) => (
-                <span
-                  key={mod.id}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
-                >
-                  {mod.order}. {mod.title}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 text-sm font-bold text-[var(--accent-primary)]">
-              <span>Explore Full Curriculum</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </div>
-          </Link>
-
-          {/* Upcoming Tracks */}
-          <div className="flex flex-col gap-4">
-            {upcomingTracks.map((t) => (
+            return (
               <div
-                key={t.id}
-                className="flex-1 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/70 p-5"
+                key={track.id}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-xs hover:border-[var(--accent-primary)]/70 transition-all"
               >
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--text-muted)]">
-                    ROADMAP TRACK
-                  </span>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    {t.modulesCount} modules
-                  </span>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="rounded-full px-3 py-1 font-mono text-[11px] font-bold text-white"
+                      style={{ backgroundColor: track.accentColor }}
+                    >
+                      {track.category.toUpperCase()}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
+                      {track.modules.length} Modules · {track.lessons.length} Labs
+                      {track.has3DExplorer ? ' · 3D' : ''}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 text-xl font-extrabold text-[var(--text-primary)]">
+                    {track.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {track.description}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {track.modules.map((mod) => (
+                      <span
+                        key={mod.id}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
+                      >
+                        {mod.order}. {mod.title}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <h3 className="mt-3 text-base font-bold text-[var(--text-primary)]">{t.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {t.tagline}
-                </p>
+
+                <div className="mt-6 space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                  <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
+                    <span>Track Progress</span>
+                    <span>
+                      {done}/{track.lessons.length} ({trackPct}%)
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      to={`/courses/${track.slug}`}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-95"
+                    >
+                      Open Curriculum <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    {track.has3DExplorer && (
+                      <Link
+                        to={`/courses/${track.slug}/explore-3d`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"
+                      >
+                        <Box className="h-3.5 w-3.5" />
+                        Launch 3D PC Teardown
+                      </Link>
+                    )}
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
+        </div>
+
+        {/* Upcoming Tracks */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {upcomingTracks.map((t) => (
+            <div
+              key={t.id}
+              className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/70 p-5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--text-muted)]">
+                  UPCOMING COURSE TRACK
+                </span>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {t.modulesCount} modules planned
+                </span>
+              </div>
+              <h3 className="mt-2.5 text-base font-bold text-[var(--text-primary)]">{t.title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{t.tagline}</p>
+            </div>
+          ))}
         </div>
       </section>
     </div>

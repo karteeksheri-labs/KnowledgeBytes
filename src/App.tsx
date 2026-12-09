@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { LearningProvider } from './context/LearningContext';
 import { TopNav } from './components/layout/TopNav';
 import { CommandPalette } from './components/layout/CommandPalette';
@@ -9,6 +9,12 @@ import { CoursePage } from './pages/CoursePage';
 import { KnowledgeGraphPage } from './pages/KnowledgeGraphPage';
 import { LessonPage } from './pages/LessonPage';
 import { FlashcardReviewPage } from './pages/FlashcardReviewPage';
+import { HardwareExplorer3DPage } from './pages/HardwareExplorer3DPage';
+
+const LegacySystemDesignLessonRedirect: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  return <Navigate to={`/courses/system-design/lessons/${slug ?? ''}`} replace />;
+};
 
 export const AppShell: React.FC = () => {
   return (
@@ -19,10 +25,20 @@ export const AppShell: React.FC = () => {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/system-design" element={<CoursePage />} />
-          <Route path="/system-design/:slug" element={<LessonPage />} />
-          <Route path="/graph" element={<KnowledgeGraphPage />} />
-          <Route path="/review" element={<FlashcardReviewPage />} />
+
+          {/* Scalable Multi-Course Routes */}
+          <Route path="/courses/:trackSlug" element={<CoursePage />} />
+          <Route path="/courses/:trackSlug/lessons/:slug" element={<LessonPage />} />
+          <Route path="/courses/:trackSlug/graph" element={<KnowledgeGraphPage />} />
+          <Route path="/courses/:trackSlug/review" element={<FlashcardReviewPage />} />
+          <Route path="/courses/:trackSlug/explore-3d" element={<HardwareExplorer3DPage />} />
+
+          {/* Backwards-Compatible Redirects */}
+          <Route path="/system-design" element={<Navigate to="/courses/system-design" replace />} />
+          <Route path="/system-design/:slug" element={<LegacySystemDesignLessonRedirect />} />
+          <Route path="/graph" element={<Navigate to="/courses/system-design/graph" replace />} />
+          <Route path="/review" element={<Navigate to="/courses/system-design/review" replace />} />
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

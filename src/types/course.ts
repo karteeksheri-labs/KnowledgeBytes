@@ -16,7 +16,52 @@ export type SimulatorId =
   | 'saga-2pc'
   | 'url-shortener'
   | 'chat-system'
-  | 'news-feed';
+  | 'news-feed'
+  | 'cpu-pipeline'
+  | 'thermal-cooler'
+  | 'gpu-parallel'
+  | 'ram-channels'
+  | 'nvme-nand'
+  | 'hdd-mechanics'
+  | 'motherboard-bus'
+  | 'uefi-boot'
+  | 'pcie-lanes'
+  | 'psu-rails'
+  | 'chassis-airflow'
+  | 'display-io';
+
+export type Hardware3DModelId =
+  | 'full-pc'
+  | 'cpu'
+  | 'cooler'
+  | 'gpu'
+  | 'ram'
+  | 'nvme'
+  | 'hdd'
+  | 'motherboard'
+  | 'bios-chipset'
+  | 'pcie-nic'
+  | 'psu'
+  | 'chassis'
+  | 'display-io';
+
+export interface HardwareSubPart {
+  id: string;
+  name: string;
+  role: string;
+  where: string;
+  significance: string;
+  specs: string;
+  colorHex: string;
+}
+
+export interface HardwareAnatomy {
+  modelId: Hardware3DModelId;
+  whereItLives: string;
+  whyItMatters: string;
+  failureSymptoms: string[];
+  subParts: HardwareSubPart[];
+}
 
 export type Difficulty = 'Foundational' | 'Intermediate' | 'Advanced';
 
@@ -83,6 +128,7 @@ export interface ConceptLesson {
   experiments: ExperimentStep[];
   sections: LessonSection[];
   codeBlueprint?: CodeBlueprint;
+  hardwareAnatomy?: HardwareAnatomy;
   tradeOffs: TradeOffRow[];
   productionCases: ProductionCase[];
   quiz: QuizQuestion[];
@@ -106,8 +152,12 @@ export interface Track {
   id: string;
   slug: string;
   title: string;
+  shortTitle: string;
+  category: string;
   tagline: string;
   description: string;
+  accentColor: string;
+  has3DExplorer?: boolean;
   status: 'active' | 'coming-soon';
   modules: CourseModule[];
   lessons: ConceptLesson[];

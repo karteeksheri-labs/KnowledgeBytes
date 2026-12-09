@@ -9,9 +9,13 @@ export const systemDesignTrack: Track = {
   id: 'system-design',
   slug: 'system-design',
   title: 'System Design: Visual Interactive Course',
+  shortTitle: 'System Design',
+  category: 'Distributed Architecture',
   tagline: 'Master scalable architecture from first principles through live simulators.',
   description:
     'A complete 5-module, 18-lab engineering curriculum covering capacity estimation, networking, storage engines, distributed consensus, and real-world architecture case studies.',
+  accentColor: '#2563eb',
+  has3DExplorer: false,
   status: 'active',
   modules: [
     {

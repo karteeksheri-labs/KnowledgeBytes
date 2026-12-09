@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Search, X } from 'lucide-react';
 import { useLearning } from '@/context/LearningContext';
-import { searchLessons } from '@/utils/search';
-import { systemDesignTrack } from '@/data/systemDesignTrack';
+import { searchAllTracks } from '@/utils/search';
+import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 export const CommandPalette: React.FC = () => {
   const { isSearchOpen, setIsSearchOpen, progress } = useLearning();
@@ -11,7 +11,7 @@ export const CommandPalette: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const navigate = useNavigate();
 
-  const results = useMemo(() => searchLessons(query, systemDesignTrack), [query]);
+  const results = useMemo(() => searchAllTracks(query, ALL_TRACKS), [query]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -35,7 +35,8 @@ export const CommandPalette: React.FC = () => {
         );
       } else if (e.key === 'Enter' && results[selectedIndex]) {
         e.preventDefault();
-        navigate(`/system-design/${results[selectedIndex].lesson.slug}`);
+        const item = results[selectedIndex];
+        navigate(`/courses/${item.track.slug}/lessons/${item.lesson.slug}`);
         setIsSearchOpen(false);
       }
     };
@@ -63,7 +64,7 @@ export const CommandPalette: React.FC = () => {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search concepts, algorithms, or terms (e.g. Raft, Quorum, Base62)..."
+            placeholder="Search across all courses (e.g. Raft, CPU, VRM, Base62, NVMe)..."
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
@@ -79,7 +80,8 @@ export const CommandPalette: React.FC = () => {
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {results.length === 0 ? (
             <div className="py-10 text-center text-sm text-[var(--text-muted)]">
-              No concepts matched &ldquo;{query}&rdquo;. Try &ldquo;Hashing&rdquo;, &ldquo;CAP&rdquo;, or &ldquo;Cache&rdquo;.
+              No concepts matched &ldquo;{query}&rdquo;. Try &ldquo;CPU&rdquo;, &ldquo;VRAM&rdquo;,
+              &ldquo;Raft&rdquo;, or &ldquo;Cache&rdquo;.
             </div>
           ) : (
             results.map((item, idx) => {
@@ -87,11 +89,11 @@ export const CommandPalette: React.FC = () => {
               const done = progress.completedLessons.includes(item.lesson.slug);
               return (
                 <button
-                  key={item.lesson.id}
+                  key={`${item.track.id}-${item.lesson.id}`}
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => {
-                    navigate(`/system-design/${item.lesson.slug}`);
+                    navigate(`/courses/${item.track.slug}/lessons/${item.lesson.slug}`);
                     setIsSearchOpen(false);
                   }}
                   className={`flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
@@ -100,8 +102,11 @@ export const CommandPalette: React.FC = () => {
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
-                        #{String(item.lesson.order).padStart(2, '0')}
+                      <span
+                        className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-white shrink-0"
+                        style={{ backgroundColor: item.track.accentColor }}
+                      >
+                        {item.track.shortTitle}
                       </span>
                       <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
                         {item.lesson.title}
@@ -125,7 +130,9 @@ export const CommandPalette: React.FC = () => {
 
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-4 py-2 text-[11px] text-[var(--text-muted)]">
           <span>↑↓ navigate · ↵ open · esc close</span>
-          <span>{results.length} concepts</span>
+          <span>
+            {results.length} concepts across {ALL_TRACKS.length} courses
+          </span>
         </div>
       </div>
     </div>

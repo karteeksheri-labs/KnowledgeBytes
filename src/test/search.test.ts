@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { searchLessons } from '@/utils/search';
+import { searchAllTracks, searchLessons } from '@/utils/search';
 import { systemDesignTrack } from '@/data/systemDesignTrack';
+import { ALL_TRACKS } from '@/data/tracksRegistry';
 
-describe('searchLessons', () => {
-  it('returns all lessons when query is empty', () => {
+describe('searchLessons & searchAllTracks', () => {
+  it('returns all lessons for a single track when query is empty', () => {
     const results = searchLessons('', systemDesignTrack);
     expect(results).toHaveLength(18);
   });
 
-  it('finds relevant lessons by title, tags, or domain terms', () => {
-    const raftResults = searchLessons('Raft', systemDesignTrack);
-    expect(raftResults[0].lesson.slug).toBe('raft-consensus-leader-election');
+  it('returns all 30 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(30);
 
-    const base62Results = searchLessons('Base62', systemDesignTrack);
-    expect(base62Results[0].lesson.slug).toBe('design-url-shortener');
+    const raftResults = searchAllTracks('Raft', ALL_TRACKS);
+    expect(raftResults[0].lesson.slug).toBe('raft-consensus-leader-election');
+    expect(raftResults[0].track.slug).toBe('system-design');
+
+    const vrmResults = searchAllTracks('VRM', ALL_TRACKS);
+    expect(vrmResults.some((r) => r.track.slug === 'computer-hardware')).toBe(true);
   });
 });

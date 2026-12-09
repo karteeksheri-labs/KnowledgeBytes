@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,13 +10,16 @@ import {
   RotateCw,
   Sparkles,
 } from 'lucide-react';
-import { getModuleById, systemDesignTrack } from '@/data/systemDesignTrack';
+import { ALL_TRACKS, getModuleForTrack, getTrackBySlug } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
 import { InlineCodeText } from '@/components/lesson/InlineCodeText';
 
 type DeckFilter = 'all' | 'saved' | 'completed';
 
 export const FlashcardReviewPage: React.FC = () => {
+  const { trackSlug } = useParams<{ trackSlug?: string }>();
+  const track = (trackSlug ? getTrackBySlug(trackSlug) : undefined) ?? ALL_TRACKS[0];
+
   const { progress } = useLearning();
   const [filter, setFilter] = useState<DeckFilter>('all');
   const [moduleFilter, setModuleFilter] = useState<string>('all');
@@ -25,13 +28,13 @@ export const FlashcardReviewPage: React.FC = () => {
   const [knownIds, setKnownIds] = useState<string[]>([]);
 
   const deck = useMemo(() => {
-    return systemDesignTrack.lessons.filter((lesson) => {
+    return track.lessons.filter((lesson) => {
       if (moduleFilter !== 'all' && lesson.moduleId !== moduleFilter) return false;
       if (filter === 'saved') return progress.bookmarks.includes(lesson.slug);
       if (filter === 'completed') return progress.completedLessons.includes(lesson.slug);
       return true;
     });
-  }, [filter, moduleFilter, progress.bookmarks, progress.completedLessons]);
+  }, [track, filter, moduleFilter, progress.bookmarks, progress.completedLessons]);
 
   const safeIndex = deck.length > 0 ? index % deck.length : 0;
   const current = deck[safeIndex];
@@ -39,7 +42,7 @@ export const FlashcardReviewPage: React.FC = () => {
   useEffect(() => {
     setIndex(0);
     setFlipped(false);
-  }, [filter, moduleFilter]);
+  }, [filter, moduleFilter, track.slug]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -67,20 +70,32 @@ export const FlashcardReviewPage: React.FC = () => {
     setFlipped(false);
   };
 
+  const savedInTrack = track.lessons.filter((l) => progress.bookmarks.includes(l.slug)).length;
+  const doneInTrack = track.lessons.filter((l) => progress.completedLessons.includes(l.slug)).length;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--accent-primary)]">
-            <Layers className="h-3.5 w-3.5" /> ACTIVE RECALL · INTERVIEW PREP
+            <Layers className="h-3.5 w-3.5" /> {track.shortTitle.toUpperCase()} · ACTIVE RECALL
           </div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            System Design Flashcard Review
+            {track.shortTitle} Flashcard Review
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Press <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">Space</kbd> to flip,{' '}
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">←</kbd>{' '}
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">→</kbd> to navigate.
+            Press{' '}
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">
+              Space
+            </kbd>{' '}
+            to flip,{' '}
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">
+              ←
+            </kbd>{' '}
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px]">
+              →
+            </kbd>{' '}
+            to navigate.
           </p>
         </div>
 
@@ -94,9 +109,9 @@ export const FlashcardReviewPage: React.FC = () => {
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              { id: 'all', label: `All (${systemDesignTrack.lessons.length})` },
-              { id: 'saved', label: `Saved (${progress.bookmarks.length})` },
-              { id: 'completed', label: `Completed (${progress.completedLessons.length})` },
+              { id: 'all', label: `All (${track.lessons.length})` },
+              { id: 'saved', label: `Saved (${savedInTrack})` },
+              { id: 'completed', label: `Completed (${doneInTrack})` },
             ] as const
           ).map((tab) => (
             <button
@@ -122,7 +137,7 @@ export const FlashcardReviewPage: React.FC = () => {
           className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
         >
           <option value="all">All Modules</option>
-          {systemDesignTrack.modules.map((m) => (
+          {track.modules.map((m) => (
             <option key={m.id} value={m.id}>
               {m.order}. {m.title}
             </option>
@@ -146,12 +161,11 @@ export const FlashcardReviewPage: React.FC = () => {
             }}
             className="rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
-            Show All 18 Concepts
+            Show All {track.lessons.length} Concepts
           </button>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Interactive Flip Card */}
           <div
             role="button"
             tabIndex={0}
@@ -164,7 +178,7 @@ export const FlashcardReviewPage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-mono font-bold text-[var(--accent-primary)]">
-                CARD {safeIndex + 1} / {deck.length} · {getModuleById(current.moduleId)?.title}
+                CARD {safeIndex + 1} / {deck.length} · {getModuleForTrack(track, current.moduleId)?.title}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-muted)]">
                 <RotateCw className="h-3 w-3" />
@@ -223,7 +237,7 @@ export const FlashcardReviewPage: React.FC = () => {
                 {knownIds.includes(current.id) ? '✓ Marked known this session' : 'Click card to flip'}
               </span>
               <Link
-                to={`/system-design/${current.slug}`}
+                to={`/courses/${track.slug}/lessons/${current.slug}`}
                 onClick={(e) => e.stopPropagation()}
                 className="inline-flex items-center gap-1 font-bold text-[var(--accent-primary)] hover:underline"
               >
@@ -232,7 +246,6 @@ export const FlashcardReviewPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"

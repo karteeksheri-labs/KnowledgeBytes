@@ -1,20 +1,32 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, GitFork, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
-import { systemDesignTrack, getLessonBySlug } from '@/data/systemDesignTrack';
+import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
 
 export const KnowledgeGraphPage: React.FC = () => {
+  const { trackSlug } = useParams<{ trackSlug?: string }>();
+  const track = (trackSlug ? getTrackBySlug(trackSlug) : undefined) ?? ALL_TRACKS[0];
+
   const { progress } = useLearning();
-  const [selectedSlug, setSelectedSlug] = useState<string>(systemDesignTrack.lessons[0].slug);
+  const [selectedSlug, setSelectedSlug] = useState<string>(track.lessons[0].slug);
   const [activeModuleId, setActiveModuleId] = useState<string>('all');
   const [zoom, setZoom] = useState(1);
 
+  useEffect(() => {
+    setSelectedSlug(track.lessons[0].slug);
+    setActiveModuleId('all');
+  }, [track]);
+
   const nodePositions = useMemo(() => {
     const map = new Map<string, { x: number; y: number; color: string; moduleId: string }>();
-    systemDesignTrack.modules.forEach((mod, colIdx) => {
-      const colLessons = systemDesignTrack.lessons.filter((l) => l.moduleId === mod.id);
-      const x = 100 + colIdx * 200;
+    const colCount = track.modules.length;
+    const colSpacing = colCount === 4 ? 245 : 200;
+    const startX = colCount === 4 ? 125 : 100;
+
+    track.modules.forEach((mod, colIdx) => {
+      const colLessons = track.lessons.filter((l) => l.moduleId === mod.id);
+      const x = startX + colIdx * colSpacing;
       const gap = 460 / (colLessons.length + 1);
       colLessons.forEach((l, rowIdx) => {
         map.set(l.slug, {
@@ -26,25 +38,24 @@ export const KnowledgeGraphPage: React.FC = () => {
       });
     });
     return map;
-  }, []);
+  }, [track]);
 
-  const selectedLesson = getLessonBySlug(selectedSlug) ?? systemDesignTrack.lessons[0];
-  const incoming = systemDesignTrack.graphEdges.filter((e) => e.to === selectedSlug);
-  const outgoing = systemDesignTrack.graphEdges.filter((e) => e.from === selectedSlug);
+  const selectedLesson = track.lessons.find((l) => l.slug === selectedSlug) ?? track.lessons[0];
+  const incoming = track.graphEdges.filter((e) => e.to === selectedSlug);
+  const outgoing = track.graphEdges.filter((e) => e.from === selectedSlug);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--accent-primary)]">
-            <GitFork className="h-3.5 w-3.5" /> KNOWLEDGE DEPENDENCY MAP
+            <GitFork className="h-3.5 w-3.5" /> {track.shortTitle.toUpperCase()} · DEPENDENCY MAP
           </div>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            How System Design Concepts Connect
+            How {track.shortTitle} Concepts Connect
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Filter by module, zoom the dependency graph, and click any node to inspect prerequisites
-            and downstream architectures.
+            Filter by module, zoom the dependency graph, and click any node to inspect connections.
           </p>
         </div>
 
@@ -102,7 +113,7 @@ export const KnowledgeGraphPage: React.FC = () => {
         >
           All Modules
         </button>
-        {systemDesignTrack.modules.map((mod) => (
+        {track.modules.map((mod) => (
           <button
             key={mod.id}
             type="button"
@@ -119,13 +130,12 @@ export const KnowledgeGraphPage: React.FC = () => {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        {/* Interactive SVG Graph */}
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-lab-grid p-4 overflow-auto">
           <svg
             viewBox="0 0 1000 540"
             style={{ width: `${Math.round(zoom * 100)}%`, minWidth: 660 }}
             className="h-auto transition-[width] duration-200"
-            aria-label="System Design Concept Dependency Graph"
+            aria-label={`${track.shortTitle} Concept Dependency Graph`}
           >
             <defs>
               <marker
@@ -152,21 +162,23 @@ export const KnowledgeGraphPage: React.FC = () => {
               </marker>
             </defs>
 
-            {/* Module Column Headers */}
-            {systemDesignTrack.modules.map((mod, idx) => (
-              <text
-                key={mod.id}
-                x={100 + idx * 200}
-                y={30}
-                textAnchor="middle"
-                className="fill-[var(--text-muted)] font-mono text-[11px] font-bold"
-              >
-                {mod.order}. {mod.title.split(' ')[0].toUpperCase()}
-              </text>
-            ))}
+            {track.modules.map((mod, idx) => {
+              const colSpacing = track.modules.length === 4 ? 245 : 200;
+              const startX = track.modules.length === 4 ? 125 : 100;
+              return (
+                <text
+                  key={mod.id}
+                  x={startX + idx * colSpacing}
+                  y={30}
+                  textAnchor="middle"
+                  className="fill-[var(--text-muted)] font-mono text-[11px] font-bold"
+                >
+                  {mod.order}. {mod.title.split(' ')[0].toUpperCase()}
+                </text>
+              );
+            })}
 
-            {/* Edges */}
-            {systemDesignTrack.graphEdges.map((edge, idx) => {
+            {track.graphEdges.map((edge, idx) => {
               const p1 = nodePositions.get(edge.from);
               const p2 = nodePositions.get(edge.to);
               if (!p1 || !p2) return null;
@@ -188,8 +200,7 @@ export const KnowledgeGraphPage: React.FC = () => {
               );
             })}
 
-            {/* Nodes */}
-            {systemDesignTrack.lessons.map((lesson) => {
+            {track.lessons.map((lesson) => {
               const pos = nodePositions.get(lesson.slug);
               if (!pos) return null;
               const isSelected = lesson.slug === selectedSlug;
@@ -245,12 +256,11 @@ export const KnowledgeGraphPage: React.FC = () => {
           </svg>
         </div>
 
-        {/* Inspector Drawer */}
         <aside className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">
-                CONCEPT #{String(selectedLesson.order).padStart(2, '0')}
+                #{String(selectedLesson.order).padStart(2, '0')} · {track.shortTitle}
               </span>
               {progress.completedLessons.includes(selectedLesson.slug) && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -271,11 +281,11 @@ export const KnowledgeGraphPage: React.FC = () => {
             {incoming.length > 0 && (
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Builds On
+                  Connects From
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {incoming.map((e) => {
-                    const target = getLessonBySlug(e.from);
+                    const target = track.lessons.find((l) => l.slug === e.from);
                     if (!target) return null;
                     return (
                       <button
@@ -295,11 +305,11 @@ export const KnowledgeGraphPage: React.FC = () => {
             {outgoing.length > 0 && (
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Unlocks / Powers
+                  Connects To
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {outgoing.map((e) => {
-                    const target = getLessonBySlug(e.to);
+                    const target = track.lessons.find((l) => l.slug === e.to);
                     if (!target) return null;
                     return (
                       <button
@@ -318,7 +328,7 @@ export const KnowledgeGraphPage: React.FC = () => {
           </div>
 
           <Link
-            to={`/system-design/${selectedLesson.slug}`}
+            to={`/courses/${track.slug}/lessons/${selectedLesson.slug}`}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-bold text-white hover:opacity-95"
           >
             Launch Interactive Lab <ArrowRight className="h-4 w-4" />

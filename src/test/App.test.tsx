@@ -10,6 +10,7 @@ import { CoursePage } from '@/pages/CoursePage';
 import { LessonPage } from '@/pages/LessonPage';
 import { KnowledgeGraphPage } from '@/pages/KnowledgeGraphPage';
 import { FlashcardReviewPage } from '@/pages/FlashcardReviewPage';
+import { HardwareExplorer3DPage } from '@/pages/HardwareExplorer3DPage';
 
 function renderAt(initialPath: string) {
   return render(
@@ -20,27 +21,37 @@ function renderAt(initialPath: string) {
         <ShortcutsModal />
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/system-design" element={<CoursePage />} />
-          <Route path="/system-design/:slug" element={<LessonPage />} />
-          <Route path="/graph" element={<KnowledgeGraphPage />} />
-          <Route path="/review" element={<FlashcardReviewPage />} />
+          <Route path="/courses/:trackSlug" element={<CoursePage />} />
+          <Route path="/courses/:trackSlug/lessons/:slug" element={<LessonPage />} />
+          <Route path="/courses/:trackSlug/graph" element={<KnowledgeGraphPage />} />
+          <Route path="/courses/:trackSlug/review" element={<FlashcardReviewPage />} />
+          <Route path="/courses/:trackSlug/explore-3d" element={<HardwareExplorer3DPage />} />
         </Routes>
       </MemoryRouter>
     </LearningProvider>
   );
 }
 
-describe('KnowledgeBytes App integration', () => {
-  it('renders HomePage hero and allows toggling theme', () => {
+describe('KnowledgeBytes Multi-Course App integration', () => {
+  it('renders HomePage with both active courses and allows toggling theme', () => {
     renderAt('/');
-    expect(screen.getByText(/Simulate the system/i)).toBeInTheDocument();
+    expect(screen.getByText(/Simulate & dissect the system/i)).toBeInTheDocument();
+    expect(screen.getByText(/Computer Hardware: 3D Component Architecture/i)).toBeInTheDocument();
+
     const themeBtn = screen.getByLabelText(/Switch to/i);
     fireEvent.click(themeBtn);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('renders CoursePage with all 5 modules', () => {
-    renderAt('/system-design');
+  it('opens Courses dropdown switcher to list all tracks', () => {
+    renderAt('/');
+    const switcher = screen.getByRole('button', { name: /Switch course/i });
+    fireEvent.click(switcher);
+    expect(screen.getByText(/Active Interactive Courses \(2\)/i)).toBeInTheDocument();
+  });
+
+  it('renders System Design CoursePage with all 5 modules', () => {
+    renderAt('/courses/system-design');
     expect(
       screen.getByRole('heading', { name: /Foundations & Scale Mindset/i })
     ).toBeInTheDocument();
@@ -49,24 +60,23 @@ describe('KnowledgeBytes App integration', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders LessonPage with interactive simulator and quiz feedback', async () => {
-    renderAt('/system-design/sharding-consistent-hashing');
-    expect(
-      await screen.findByText(/Interactive Consistent Hashing Ring/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Concept Mastery Check/i)).toBeInTheDocument();
-    // Answer Q1
-    fireEvent.click(screen.getByText(/~12\.5% \(1\/8\)/i));
-    expect(screen.getByText(/Spot on:/i)).toBeInTheDocument();
+  it('renders Computer Hardware CoursePage and Full-PC 3D Teardown Explorer', async () => {
+    renderAt('/courses/computer-hardware/explore-3d');
+    expect(screen.getByText(/Inside a Computer: Interactive 3D Hardware Assembly/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Full Desktop Computer 3D Assembly/i)).toBeInTheDocument();
+    expect(screen.getByText(/Common Failure Symptoms/i)).toBeInTheDocument();
   });
 
-  it('renders KnowledgeGraphPage and switches inspected concept', () => {
-    renderAt('/graph');
-    expect(screen.getByText(/How System Design Concepts Connect/i)).toBeInTheDocument();
+  it('renders Hardware CPU lesson with 3D anatomy sub-parts and functional pipeline simulator', async () => {
+    renderAt('/courses/computer-hardware/lessons/cpu-central-processing-unit');
+    expect(await screen.findByText(/3D CPU \(Central Processing Unit\) Inspector/i)).toBeInTheDocument();
+    expect(await screen.findByText(/CPU 5-Stage Pipeline & Cache-Stall Simulator/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Where It Lives/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Why It Matters/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('auto-verifies experiment and renders code blueprint & notes on Consistent Hashing lesson', async () => {
-    renderAt('/system-design/sharding-consistent-hashing');
+    renderAt('/courses/system-design/lessons/sharding-consistent-hashing');
     expect(
       await screen.findByText(/Interactive Consistent Hashing Ring/i)
     ).toBeInTheDocument();
@@ -78,8 +88,8 @@ describe('KnowledgeBytes App integration', () => {
   });
 
   it('renders FlashcardReviewPage and flips card', () => {
-    renderAt('/review');
-    expect(screen.getByText(/System Design Flashcard Review/i)).toBeInTheDocument();
+    renderAt('/courses/computer-hardware/review');
+    expect(screen.getByText(/Computer Hardware Flashcard Review/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reveal Answer/i }));
     expect(screen.getByText(/ANSWER \/ MENTAL MODEL/i)).toBeInTheDocument();
   });

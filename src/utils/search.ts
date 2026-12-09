@@ -1,47 +1,59 @@
 import type { ConceptLesson, Track } from '@/types/course';
 
 export interface SearchResultItem {
+  track: Track;
   lesson: ConceptLesson;
   moduleTitle: string;
   score: number;
 }
 
 export function searchLessons(query: string, track: Track): SearchResultItem[] {
+  return searchAllTracks(query, [track]);
+}
+
+export function searchAllTracks(query: string, tracks: Track[]): SearchResultItem[] {
   const q = query.trim().toLowerCase();
-  const moduleMap = new Map(track.modules.map((m) => [m.id, m.title]));
+  const results: SearchResultItem[] = [];
 
-  if (!q) {
-    return track.lessons.map((lesson) => ({
-      lesson,
-      moduleTitle: moduleMap.get(lesson.moduleId) ?? '',
-      score: 1,
-    }));
+  for (const track of tracks) {
+    const moduleMap = new Map(track.modules.map((m) => [m.id, m.title]));
+    for (const lesson of track.lessons) {
+      const moduleTitle = moduleMap.get(lesson.moduleId) ?? '';
+      if (!q) {
+        results.push({ track, lesson, moduleTitle, score: 1 });
+        continue;
+      }
+
+      let score = 0;
+      if (lesson.title.toLowerCase().includes(q)) score += 10;
+      if (lesson.subtitle.toLowerCase().includes(q)) score += 5;
+      if (lesson.tags.some((t) => t.toLowerCase().includes(q))) score += 8;
+      if (lesson.mentalModel.toLowerCase().includes(q)) score += 4;
+      if (moduleTitle.toLowerCase().includes(q)) score += 3;
+      if (track.shortTitle.toLowerCase().includes(q)) score += 3;
+      if (
+        lesson.hardwareAnatomy?.subParts.some(
+          (sp) =>
+            sp.name.toLowerCase().includes(q) || sp.role.toLowerCase().includes(q)
+        )
+      ) {
+        score += 4;
+      }
+      if (
+        lesson.sections.some(
+          (s) =>
+            s.title.toLowerCase().includes(q) ||
+            s.paragraphs.some((p) => p.toLowerCase().includes(q))
+        )
+      ) {
+        score += 2;
+      }
+
+      if (score > 0) {
+        results.push({ track, lesson, moduleTitle, score });
+      }
+    }
   }
 
-  const scored: SearchResultItem[] = [];
-  for (const lesson of track.lessons) {
-    const moduleTitle = moduleMap.get(lesson.moduleId) ?? '';
-    let score = 0;
-
-    if (lesson.title.toLowerCase().includes(q)) score += 10;
-    if (lesson.subtitle.toLowerCase().includes(q)) score += 5;
-    if (lesson.tags.some((t) => t.toLowerCase().includes(q))) score += 8;
-    if (lesson.mentalModel.toLowerCase().includes(q)) score += 4;
-    if (moduleTitle.toLowerCase().includes(q)) score += 3;
-    if (
-      lesson.sections.some(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.paragraphs.some((p) => p.toLowerCase().includes(q))
-      )
-    ) {
-      score += 2;
-    }
-
-    if (score > 0) {
-      scored.push({ lesson, moduleTitle, score });
-    }
-  }
-
-  return scored.sort((a, b) => b.score - a.score || a.lesson.order - b.lesson.order);
+  return results.sort((a, b) => b.score - a.score || a.lesson.order - b.lesson.order);
 }
