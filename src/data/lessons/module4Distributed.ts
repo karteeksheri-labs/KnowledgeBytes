@@ -1,0 +1,498 @@
+import type { ConceptLesson } from '@/types/course';
+
+export const module4Lessons: ConceptLesson[] = [
+  {
+    id: 'sd-12',
+    slug: 'cap-theorem-pacelc',
+    moduleId: 'distributed',
+    order: 12,
+    title: 'CAP Theorem & PACELC Trade-offs',
+    subtitle: 'What distributed databases actually surrender when network links snap—and when networks are healthy.',
+    difficulty: 'Intermediate',
+    estimatedMinutes: 10,
+    simulatorId: 'cap-pacelc',
+    tags: ['CAP Theorem', 'PACELC', 'Partition Tolerance', 'Consistency', 'Availability'],
+    mentalModel:
+      'Network partitions (P) are a physical fact, not a checkbox you turn off. CAP asks what happens during a split (CP vs. AP); PACELC asks what you trade when healthy (Latency vs. Consistency).',
+    keyTakeaways: [
+      'A single-node DB is CA, not distributed; any multi-node system over a network MUST handle P (partitions).',
+      'During a Partition: CP systems reject writes/reads on the isolated side to preserve linearizability; AP systems stay online but risk stale or divergent writes.',
+      'PACELC extends CAP: Else (when network is healthy), trade Latency (EL) vs. Consistency (EC).',
+    ],
+    experiments: [
+      {
+        id: 'exp-cap-1',
+        title: 'Observe Normal Healthy Sync (PACELC Else-Branch)',
+        instruction: 'Keep the DC-A ↔ DC-B network link CONNECTED and toggle between Sync (EC) and Async (EL) modes.',
+        observation: 'Even with zero failures, Strong Consistency (EC) pays cross-region RTT latency on every write.',
+      },
+      {
+        id: 'exp-cap-2',
+        title: 'Cut the Network Link in CP Mode',
+        instruction: 'Switch to CP mode, click "Cut Network Link", then write to DC-A and read from DC-B.',
+        observation: 'DC-B refuses requests with 503 Unavailable rather than serving stale or split-brain data.',
+      },
+      {
+        id: 'exp-cap-3',
+        title: 'Cut the Network Link in AP Mode',
+        instruction: 'Switch to AP mode while partitioned, write different values to DC-A and DC-B, then heal the link.',
+        observation: 'Both datacenters stay 100% available, creating divergent state that must be reconciled on heal.',
+      },
+    ],
+    sections: [
+      {
+        id: 'cap-misconception',
+        title: 'The Classic "Pick 2 of 3" CAP Myth',
+        paragraphs: [
+          'Eric Brewer’s CAP Theorem is often misquoted as "pick any two of Consistency, Availability, Partition Tolerance." In reality, packets get dropped, switches reboot, and fibers get cut by backhoes. You cannot opt out of Partition Tolerance (P).',
+          'So the real design choice only activates when a network partition occurs: either stay Consistent by refusing requests on the partitioned minority (CP: ZooKeeper, etcd, HBase, Spanner) or stay Available by serving potentially stale/divergent data (AP: DynamoDB default, Cassandra AP, DNS).',
+        ],
+      },
+      {
+        id: 'pacelc-extension',
+        title: 'Why PACELC Completes the Picture',
+        paragraphs: [
+          'Network partitions are rare, yet your system makes trade-offs 99.99% of the time when the network is healthy! Daniel Abadi’s PACELC states: if there is a Partition (P), trade Availability (A) vs. Consistency (C); Else (E), trade Latency (L) vs. Consistency (C).',
+          'For example, DynamoDB/Cassandra are PA/EL (fast local writes, eventual consistency), whereas Spanner/CockroachDB are PC/EC (always pay synchronous consensus latency for strict serializability).',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Use Business Impact, Not Dogma',
+          body: 'Bank ledgers & seat bookings demand CP/PC (refuse rather than double-spend); social likes & shopping carts thrive as AP/EL.',
+        },
+      },
+    ],
+    tradeOffs: [
+      {
+        approach: 'CP / PC-EC (Spanner, etcd, Raft KV)',
+        pros: 'Linearizable reads/writes, zero split-brain conflicts.',
+        cons: 'Minority partition goes read/write offline; healthy writes pay consensus RTT.',
+        bestFor: 'Financial balances, distributed locks, service discovery.',
+      },
+      {
+        approach: 'AP / PA-EL (Cassandra, Dynamo)',
+        pros: 'Always writable/readable even across broken WAN links; sub-ms local writes.',
+        cons: 'Stale reads and write conflicts requiring CRDTs or Last-Write-Wins.',
+        bestFor: 'User activity feeds, IoT telemetry, DNS, carts.',
+      },
+    ],
+    productionCases: [
+      {
+        company: 'Google Cloud Spanner',
+        system: 'TrueTime + Paxos (PC/EC)',
+        detail: 'Uses GPS + atomic clocks to bound clock uncertainty to <7ms, delivering external consistency globally at the cost of Paxos commit latency.',
+      },
+      {
+        company: 'Amazon Shopping Cart',
+        system: 'Dynamo (PA/EL)',
+        detail: 'Never rejects "Add to Cart" during partial outages; merges divergent carts on heal so customers can always check out.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q1',
+        prompt: 'Why can’t a multi-datacenter database practically choose "CA" under CAP?',
+        options: [
+          'Because CA requires UDP',
+          'Because physical networks inevitably partition; when a link breaks you must choose C or A',
+          'Because JSON does not support CA',
+          'Because Availability prohibits caching',
+        ],
+        correctIndex: 1,
+        explanation: 'Partitions cannot be prevented over real networks, so every distributed system must behave as either CP or AP when links break.',
+      },
+      {
+        id: 'q2',
+        prompt: 'What does the "ELC" in PACELC describe?',
+        options: [
+          'Encryption, Logging, Compression',
+          'Else (when no partition exists), the trade-off between Latency and Consistency',
+          'Eventual Load Balancing Control',
+          'Elastic Leader Consensus',
+        ],
+        correctIndex: 1,
+        explanation: 'PACELC captures the everyday healthy-network cost: replicating synchronously for consistency adds latency.',
+      },
+      {
+        id: 'q3',
+        prompt: 'Which system behavior matches a CP datastore during a datacenter link cut?',
+        options: [
+          'Both sides accept conflicting writes and merge later',
+          'The minority side stops accepting writes/reads so state never diverges',
+          'DNS deletes all records',
+          'The database drops all indexes',
+        ],
+        correctIndex: 1,
+        explanation: 'CP preserves consistency by sacrificing availability on the minority side of the partition.',
+      },
+    ],
+  },
+  {
+    id: 'sd-13',
+    slug: 'raft-consensus-leader-election',
+    moduleId: 'distributed',
+    order: 13,
+    title: 'Consensus & Leader Election (Raft)',
+    subtitle: 'How a cluster of unreliable machines agrees on a single source of truth without split-brain.',
+    difficulty: 'Advanced',
+    estimatedMinutes: 13,
+    simulatorId: 'raft-consensus',
+    tags: ['Raft', 'Consensus', 'Leader Election', 'Quorum', 'Split Brain', 'Terms'],
+    mentalModel:
+      'Raft breaks consensus into Terms and Majority Quorums: only one Leader can hold a majority of votes per Term, and writes only commit once a majority appends them.',
+    keyTakeaways: [
+      'A 5-node Raft cluster tolerates up to 2 node failures (needs majority quorum ⌊N/2⌋ + 1 = 3).',
+      'Randomized election timeouts (e.g., 150–300ms) prevent infinite split-vote ties.',
+      'Even if a network splits 2 vs. 3, the minority side cannot reach 3 votes or commit entries—preventing split-brain.',
+    ],
+    experiments: [
+      {
+        id: 'exp-raft-1',
+        title: 'Kill the Leader & Watch Re-Election',
+        instruction: 'Click "Kill Leader" on the active leader node, then click "Run Election".',
+        observation: 'A healthy follower increments the Term, gathers 3+ majority votes, and becomes the new Leader.',
+      },
+      {
+        id: 'exp-raft-2',
+        title: 'Test Minority Partition Safety',
+        instruction: 'Click "Partition (2 vs 3)" to isolate 2 nodes in Group B, then try running an election or write from Group B.',
+        observation: 'Group B only has 2/5 nodes (< quorum 3), so election & commits are safely blocked—zero split-brain!',
+      },
+      {
+        id: 'exp-raft-3',
+        title: 'Commit Entries on the Majority Side',
+        instruction: 'While partitioned, elect a Leader in Group A (3 nodes) and click "Append Log Entry".',
+        observation: 'Group A (3/5 >= quorum) commits new log indices cleanly; healing the partition syncs Group B.',
+      },
+    ],
+    sections: [
+      {
+        id: 'terms-and-elections',
+        title: 'Terms, Heartbeats & Randomized Timeouts',
+        paragraphs: [
+          'Every Raft node is in one of three states: Leader, Follower, or Candidate. Time is divided into monotonically increasing logical integers called Terms. The Leader sends periodic heartbeats (`AppendEntries`) to keep Followers from starting elections.',
+          'If a Follower hears nothing before its randomized election timeout expires, it increments the Term, votes for itself, becomes a Candidate, and sends `RequestVote` RPCs. Randomization ensures one candidate almost always wakes up slightly earlier and wins cleanly.',
+        ],
+      },
+      {
+        id: 'log-replication-safety',
+        title: 'Log Replication & Quorum Intersection',
+        paragraphs: [
+          'Clients send writes to the Leader. The Leader appends the command to its local log, broadcasts `AppendEntries`, and marks the entry Committed only after a majority (`⌊N/2⌋ + 1`) confirm persistence.',
+          'Because any two majorities of N nodes overlap by at least 1 node, a future Candidate can only win election if its log is at least as up-to-date as that overlapping node—guaranteeing committed entries are never lost.',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Cluster Fault Tolerance Formula',
+          body: 'To survive F failures, you need N = 2F + 1 nodes. (3 nodes → survive 1; 5 nodes → survive 2)',
+        },
+      },
+    ],
+    tradeOffs: [
+      {
+        approach: 'Odd-Sized Raft Cluster (3 or 5 nodes)',
+        pros: 'Tolerates 1 or 2 crashes cleanly with minimal vote ties.',
+        cons: 'Every write pays 1 network RTT to majority followers.',
+        bestFor: 'Metadata stores (etcd, Consul), config coordination, control planes.',
+      },
+      {
+        approach: 'Multi-Raft (Sharded Consensus Groups)',
+        pros: 'Scales throughput horizontally by running thousands of small Raft groups.',
+        cons: 'High engineering complexity for cross-group transactions.',
+        bestFor: 'Distributed SQL databases (CockroachDB, TiKV, YugabyteDB).',
+      },
+    ],
+    productionCases: [
+      {
+        company: 'Kubernetes / etcd',
+        system: 'Cluster Brain via Raft',
+        detail: 'Stores every Pod, Service, and Leader-Election lease in a 3- or 5-node etcd Raft cluster.',
+      },
+      {
+        company: 'CockroachDB',
+        system: 'Multi-Raft Ranges',
+        detail: 'Splits tables into 64MB Ranges, each replicated via its own Raft consensus group across availability zones.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q1',
+        prompt: 'Why is a 5-node Raft cluster strongly preferred over a 4-node cluster?',
+        options: [
+          'Both survive at most 1 failure? No—5 nodes tolerate 2 failures (quorum 3), while 4 nodes also tolerate only 1 failure (quorum 3)!',
+          '4 nodes cannot run TCP',
+          '5 nodes double read latency',
+          '4 nodes always elect 2 leaders',
+        ],
+        correctIndex: 0,
+        explanation: 'Quorum for 4 is ⌊4/2⌋+1 = 3 (only 1 failure tolerance); quorum for 5 is 3 (2 failures tolerance). Adding a 4th node reduces fault tolerance relative to cost!',
+      },
+      {
+        id: 'q2',
+        prompt: 'How does Raft prevent Candidates from repeatedly tying in split votes?',
+        options: [
+          'By alphabetical hostname priority',
+          'By giving each node a randomized election timeout',
+          'By asking DNS who the leader is',
+          'By shutting down even-numbered nodes',
+        ],
+        correctIndex: 1,
+        explanation: 'Randomized election timeouts desynchronize nodes so one Candidate usually requests votes first and wins a majority.',
+      },
+      {
+        id: 'q3',
+        prompt: 'If a 5-node cluster splits into Partition A (2 nodes, containing old Leader) and Partition B (3 nodes), what happens?',
+        options: [
+          'Both sides elect leaders and diverge',
+          'Old Leader in A cannot commit writes; Partition B elects a new Leader in a higher Term and commits writes',
+          'The entire cluster shuts down permanently',
+          'Partition A wins because it held the previous leader',
+        ],
+        correctIndex: 1,
+        explanation: 'Partition B holds quorum (3/5) and elects a new Leader; Partition A lacks quorum (2/5) and cannot commit.',
+      },
+    ],
+  },
+  {
+    id: 'sd-14',
+    slug: 'message-queues-event-streaming',
+    moduleId: 'distributed',
+    order: 14,
+    title: 'Message Queues, Event Streaming & Delivery Guarantees',
+    subtitle: 'Decoupling producers from slow consumers, scaling partitioned logs, and mastering idempotent processing.',
+    difficulty: 'Intermediate',
+    estimatedMinutes: 11,
+    simulatorId: 'message-queue',
+    tags: ['Kafka', 'RabbitMQ', 'Consumer Groups', 'At-Least-Once', 'Idempotency', 'DLQ'],
+    mentalModel:
+      'Queues decouple "when a request arrives" from "when work finishes." In partitioned logs like Kafka, ordering is per-partition, and max consumer parallelism equals partition count.',
+    keyTakeaways: [
+      'Traditional queues delete messages upon ACK; append-only logs (Kafka) retain events by offset so multiple independent groups can replay them.',
+      'In a Consumer Group, each partition is read by at most 1 consumer instance—more consumers than partitions sit idle.',
+      'True "Exactly-Once" across external side effects does not exist magically; combine At-Least-Once delivery with Idempotent Consumers.',
+    ],
+    experiments: [
+      {
+        id: 'exp-mq-1',
+        title: 'Observe Partition Parallelism Limit',
+        instruction: 'Set Topic Partitions to 3, produce 9 events, and scale Consumer Group instances to 5.',
+        observation: 'Consumers 1–3 process Partitions P0–P2 in parallel, while Consumers 4 and 5 sit idle!',
+      },
+      {
+        id: 'exp-mq-2',
+        title: 'Inject a Poison Pill into the Dead Letter Queue',
+        instruction: 'Click "Inject Poison Event" and watch retry attempts fail.',
+        observation: 'After max retries, the failing message moves to the DLQ so healthy events behind it are not blocked forever.',
+      },
+      {
+        id: 'exp-mq-3',
+        title: 'Test Idempotency Under Duplicate Delivery',
+        instruction: 'Trigger "Simulate Network ACK Drop (Duplicate)" with Idempotency Keys OFF vs. ON.',
+        observation: 'Without an Idempotency Key, balance changes twice; with deduplication ON, the duplicate is safely ignored.',
+      },
+    ],
+    sections: [
+      {
+        id: 'queues-vs-logs',
+        title: 'Point-to-Point Queues vs. Partitioned Event Logs',
+        paragraphs: [
+          'In classic work queues (SQS, RabbitMQ), a broker pushes/delivers a task to one worker and deletes it once acknowledged. This shines for background jobs like sending emails or resizing thumbnails.',
+          'In partitioned event logs (Apache Kafka, Redpanda, Pulsar), producers append events to ordered, immutable partitions keyed by `hash(entityId) % numPartitions`. Consumers track their own integer offset, allowing Analytics, Billing, and Search Indexers to read the exact same stream independently and replay history.',
+        ],
+      },
+      {
+        id: 'delivery-guarantees',
+        title: 'At-Most-Once, At-Least-Once & Idempotent Consumers',
+        paragraphs: [
+          'If a worker processes an order and crashes right before sending ACK back to the broker, the broker redelivers the message (At-Least-Once). If the worker ACKs before processing and crashes, the message is lost (At-Most-Once).',
+          'Because networks cannot guarantee a remote side-effect + ACK commit together without idempotency, industry standard is At-Least-Once delivery paired with Idempotent Consumers storing a unique `event_id` in a DB unique constraint.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Consumer Lag & Poison Pills',
+          body: 'One malformed message crashing a consumer in an infinite retry loop stalls an entire partition. Always route repeated failures to a Dead Letter Queue (DLQ).',
+        },
+      },
+    ],
+    tradeOffs: [
+      {
+        approach: 'Work Queue (SQS / RabbitMQ)',
+        pros: 'Per-message acking, easy flexible routing, effortless worker scaling past partition limits.',
+        cons: 'Messages vanish after ack; no multi-consumer replay.',
+        bestFor: 'Email jobs, video encoding tasks, webhook retries.',
+      },
+      {
+        approach: 'Partitioned Log (Kafka / Pulsar)',
+        pros: 'Massive sequential throughput, strict per-key ordering, time-travel replay.',
+        cons: 'Parallelism capped by partition count; operational rebalancing overhead.',
+        bestFor: 'Event-driven microservices, CDC pipelines, clickstream analytics.',
+      },
+    ],
+    productionCases: [
+      {
+        company: 'LinkedIn',
+        system: 'Apache Kafka Origin',
+        detail: 'Created Kafka to unify trillions of daily activity events, profile updates, and feed pipelines into one durable partitioned log.',
+      },
+      {
+        company: 'Uber',
+        system: 'Non-Blocking Retry + DLQ Topics',
+        detail: 'Routes failing trip-processing messages through tiered delay topics before landing in a DLQ so live rider events never stall.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q1',
+        prompt: 'A Kafka topic has 4 partitions and a Consumer Group has 6 running worker instances. How many workers actively consume?',
+        options: ['All 6 share partitions dynamically', '4 workers read 1 partition each; 2 workers sit idle', 'Only 1 leader worker consumes', 'Kafka crashes'],
+        correctIndex: 1,
+        explanation: 'To preserve partition ordering, at most one consumer per group can own a partition at a time.',
+      },
+      {
+        id: 'q2',
+        prompt: 'How do engineers achieve effectively "exactly-once" business effects on top of At-Least-Once queues?',
+        options: [
+          'Turn off ACKs',
+          'Attach unique idempotency keys / event IDs and deduplicate on the consumer side',
+          'Use Round Robin DNS',
+          'Increase partition retention to 30 days',
+        ],
+        correctIndex: 1,
+        explanation: 'Idempotent consumers ensure duplicate deliveries produce the same state as a single delivery.',
+      },
+      {
+        id: 'q3',
+        prompt: 'Why is a Dead Letter Queue (DLQ) critical in production pipelines?',
+        options: [
+          'It doubles producer throughput',
+          'It isolates unprocessable "poison pill" events so healthy messages keep flowing',
+          'It deletes old partitions automatically',
+          'It replaces database backups',
+        ],
+        correctIndex: 1,
+        explanation: 'Moving unprocessable messages out to a DLQ prevents infinite crash-retry loops from stalling lag.',
+      },
+    ],
+  },
+  {
+    id: 'sd-15',
+    slug: 'distributed-transactions-sagas',
+    moduleId: 'distributed',
+    order: 15,
+    title: 'Distributed Transactions & Sagas',
+    subtitle: 'Coordinating multi-service workflows across separate databases without holding global blocking locks.',
+    difficulty: 'Advanced',
+    estimatedMinutes: 11,
+    simulatorId: 'saga-2pc',
+    tags: ['Saga Pattern', '2PC', 'Compensating Transactions', 'Orchestration', 'Choreography'],
+    mentalModel:
+      'Two-Phase Commit (2PC) locks all participants until everyone agrees (strong atomicity, fragile blocking); Sagas execute local commits in sequence and run compensating undo steps if a later step fails.',
+    keyTakeaways: [
+      '2PC guarantees atomic all-or-nothing commits across shards, but locks held during Prepare stall if the coordinator crashes.',
+      'Sagas trade Isolation for Availability: each service commits locally and defines a Compensating Transaction (e.g., Refund Payment).',
+      'Saga Choreography uses domain events; Orchestration uses a central state machine (Temporal, Step Functions) for clear visibility.',
+    ],
+    experiments: [
+      {
+        id: 'exp-saga-1',
+        title: 'Observe 2PC Blocking Lock Bottleneck',
+        instruction: 'Select "Two-Phase Commit (2PC)", run an Order flow, and click "Crash Coordinator" after Phase 1 Prepare.',
+        observation: 'All participant rows remain locked in limbo while waiting for Commit/Abort decisions—blocking other buyers.',
+      },
+      {
+        id: 'exp-saga-2',
+        title: 'Run a Saga Forward & Compensating Rollback',
+        instruction: 'Switch to "Saga Orchestrator", set Inventory Service to FAIL, and start an Order.',
+        observation: 'Order → Payment succeed locally; Inventory fails → Saga automatically triggers Refund Payment & Cancel Order backward!',
+      },
+      {
+        id: 'exp-saga-3',
+        title: 'Run a Happy-Path Saga',
+        instruction: 'Restore Inventory to Healthy and run the Saga workflow.',
+        observation: 'Order → Payment → Inventory → Shipping complete cleanly with zero cross-service DB locks.',
+      },
+    ],
+    sections: [
+      {
+        id: 'two-phase-commit',
+        title: 'Two-Phase Commit (2PC) & Why Microservices Avoid It',
+        paragraphs: [
+          'In 2PC, a Coordinator first sends `PREPARE` to all participating databases (e.g., Payment DB and Inventory DB). Each locks the relevant rows, writes undo/redo logs, and votes Yes. Only if all vote Yes does Phase 2 send `COMMIT`.',
+          'While mathematically atomic, 2PC holds exclusive locks across network round-trips. If the Coordinator crashes between Phase 1 and Phase 2, participants remain blocked holding locks indefinitely—and many NoSQL/third-party APIs (like Stripe) do not even support 2PC XA protocols.',
+        ],
+      },
+      {
+        id: 'saga-pattern',
+        title: 'The Saga Pattern: Forward + Compensating Actions',
+        paragraphs: [
+          'A Saga breaks a distributed workflow into local ACID transactions T1, T2, T3. Once T1 commits, its locks release immediately. If T3 fails, the Saga executes compensating transactions C2 and C1 in reverse order to restore semantic consistency.',
+          'Because intermediate committed states are visible before the Saga finishes (lack of Isolation), design flows defensively—for instance, mark orders `PENDING` until the final step marks them `CONFIRMED`.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Use the Transactional Outbox Pattern',
+          body: 'To never lose a Saga event after committing local DB state, insert the outgoing event into an `outbox` table in the exact same local ACID transaction and relay it to Kafka/Temporal.',
+        },
+      },
+    ],
+    tradeOffs: [
+      {
+        approach: 'Two-Phase Commit (2PC)',
+        pros: 'Full ACID atomicity and isolation across participants.',
+        cons: 'Blocking protocol on coordinator failure; high latency; incompatible with external APIs.',
+        bestFor: 'Single-region sharded NewSQL DBs (Spanner, CockroachDB) on fast LANs.',
+      },
+      {
+        approach: 'Orchestrated Saga (Temporal / State Machine)',
+        pros: 'Non-blocking, handles external APIs cleanly, centralized retry/compensation visibility.',
+        cons: 'Eventual consistency (no isolation between steps); must write idempotent compensations.',
+        bestFor: 'E-commerce checkouts, travel bookings, microservice workflows.',
+      },
+    ],
+    productionCases: [
+      {
+        company: 'Uber / Temporal',
+        system: 'Durable Execution Workflows',
+        detail: 'Runs millions of long-lived booking, driver payout, and trip Sagas as durable state machines that survive worker restarts cleanly.',
+      },
+      {
+        company: 'Booking.com / Airlines',
+        system: 'Flight + Hotel + Car Sagas',
+        detail: 'Reserves each partner inventory independently and issues automated cancellation/refund compensations if one leg fails.',
+      },
+    ],
+    quiz: [
+      {
+        id: 'q1',
+        prompt: 'What is the main operational weakness of Two-Phase Commit (2PC)?',
+        options: [
+          'It cannot guarantee atomicity',
+          'Participants hold locks in an uncertain state if the Coordinator crashes after Prepare',
+          'It requires Kafka',
+          'It only works with Python',
+        ],
+        correctIndex: 1,
+        explanation: '2PC is a blocking protocol: participants that voted Yes cannot unilaterally commit or abort until the coordinator recovers.',
+      },
+      {
+        id: 'q2',
+        prompt: 'In a Saga, how is a failure at Step 3 undone after Steps 1 and 2 already committed locally?',
+        options: [
+          'By rolling back Step 1’s local DB WAL',
+          'By executing semantic Compensating Transactions (C2, then C1) in reverse order',
+          'By restarting the server',
+          'By running 2PC afterward',
+        ],
+        correctIndex: 1,
+        explanation: 'Since local locks already released, Sagas apply forward-executing undo actions (e.g., Refund Charge) in reverse.',
+      },
+      {
+        id: 'q3',
+        prompt: 'Which ACID property does the Saga pattern intentionally relax?',
+        options: ['Durability', 'Atomicity of each single local step', 'Isolation (intermediate states can be observed)', 'Consistency of schemas'],
+        correctIndex: 2,
+        explanation: 'Other transactions can observe T1’s committed state before T2/T3 finish, requiring semantic countermeasures like PENDING states.',
+      },
+    ],
+  },
+];
