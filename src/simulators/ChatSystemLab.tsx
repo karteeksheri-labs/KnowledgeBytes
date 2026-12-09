@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Bell, Radio, Send, Wifi, WifiOff } from 'lucide-react';
 
@@ -10,6 +12,7 @@ interface ChatMsg {
 }
 
 export const ChatSystemLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [transport, setTransport] = useState<'websocket' | 'polling'>('websocket');
   const [bobOnline, setBobOnline] = useState(true);
   const [draft, setDraft] = useState('Hey Bob, ready for the architecture review?');
@@ -26,6 +29,7 @@ export const ChatSystemLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
     if (!bobOnline) {
       setOfflineQueue((q) => [...q, draft]);
       setPushCount((p) => p + 1);
+      completeExperiment(lesson.slug, 'exp-chat-3');
       setStatusText(
         `Bob is OFFLINE (Presence TTL expired) → Persisted to ScyllaDB & triggered APNs/FCM Push Notification!`
       );
@@ -34,12 +38,14 @@ export const ChatSystemLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
 
     if (transport === 'websocket') {
       setInbox((prev) => [{ id: Date.now(), text: draft, deliveredVia: 'WebSocket' }, ...prev]);
+      completeExperiment(lesson.slug, 'exp-chat-2');
       setStatusText(
         'Server A → Persisted Message → Redis Pub/Sub → Server B → Pushed to Bob in 18ms via WebSocket!'
       );
     } else {
       setEmptyPolls((p) => p + 4);
       setInbox((prev) => [{ id: Date.now(), text: draft, deliveredVia: 'Polling' }, ...prev]);
+      completeExperiment(lesson.slug, 'exp-chat-1');
       setStatusText(
         'HTTP Polling: Wasted 4 empty GET /messages polls before Bob picked up message (up to 2,000ms lag).'
       );
@@ -121,6 +127,49 @@ export const ChatSystemLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
             Bob: {bobOnline ? 'Online' : 'Offline'}
           </button>
         </div>
+
+        <TopologyCanvas
+          height={165}
+          viewBoxHeight={165}
+          ariaLabel="Real-time chat server routing and offline push topology"
+          nodes={[
+            { id: 'alice', x: 95, y: 82, label: 'Alice (Server A)', sublabel: transport, status: 'healthy' },
+            { id: 'pubsub', x: 340, y: 46, label: 'Redis Pub/Sub', sublabel: 'Session Registry', status: 'accent' },
+            {
+              id: 'bob',
+              x: 610,
+              y: 46,
+              label: 'Bob (Server B)',
+              sublabel: bobOnline ? 'Socket Open' : 'OFFLINE',
+              status: bobOnline ? 'healthy' : 'offline',
+            },
+            {
+              id: 'push',
+              x: 610,
+              y: 126,
+              label: 'APNs / FCM Push',
+              sublabel: `${pushCount} alerts sent`,
+              status: !bobOnline ? 'warn' : 'accent',
+            },
+          ]}
+          edges={[
+            { from: 'alice', to: 'pubsub', active: true, label: 'Publish' },
+            {
+              from: 'pubsub',
+              to: 'bob',
+              active: bobOnline,
+              dashed: !bobOnline,
+              tone: bobOnline ? 'success' : 'error',
+            },
+            {
+              from: 'alice',
+              to: 'push',
+              active: !bobOnline,
+              dashed: bobOnline,
+              tone: !bobOnline ? 'warn' : 'normal',
+            },
+          ]}
+        />
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-blue-500/40 bg-[var(--bg-surface)] p-3.5">

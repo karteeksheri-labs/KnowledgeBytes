@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Server, Skull, RefreshCw } from 'lucide-react';
 
@@ -22,6 +24,7 @@ const INITIAL_SERVERS: BackendServer[] = [
 ];
 
 export const LoadBalancerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [algo, setAlgo] = useState<LbAlgo>('round-robin');
   const [mixedTraffic, setMixedTraffic] = useState(true);
   const [isRunning, setIsRunning] = useState(true);
@@ -86,6 +89,12 @@ export const LoadBalancerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
 
         const maxDepth = Math.max(...next.map((s) => s.activeJobs.length));
         setQueueHistory((q) => [...q.slice(-14), maxDepth]);
+        if (algo === 'round-robin' && mixedTraffic && maxDepth >= 4) {
+          completeExperiment(lesson.slug, 'exp-lb-1');
+        }
+        if ((algo === 'least-conn' || algo === 'p2c') && mixedTraffic) {
+          completeExperiment(lesson.slug, 'exp-lb-2');
+        }
         return next;
       });
     }, 450);
@@ -98,6 +107,7 @@ export const LoadBalancerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
       prev.map((s) => {
         if (s.id !== id) return s;
         const nextHealthy = !s.healthy;
+        if (!nextHealthy) completeExperiment(lesson.slug, 'exp-lb-3');
         setStatusText(
           nextHealthy
             ? `${s.name} passed /healthz check and re-entered rotation.`
@@ -163,6 +173,34 @@ export const LoadBalancerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
             {mixedTraffic ? 'Traffic: Mixed Slow + Fast Queries' : 'Traffic: Uniform Fast Queries'}
           </button>
         </div>
+
+        <TopologyCanvas
+          height={210}
+          viewBoxHeight={210}
+          ariaLabel="L7 Load Balancer routing to 4 backend nodes"
+          nodes={[
+            { id: 'clients', x: 95, y: 105, label: 'Clients', sublabel: mixedTraffic ? 'Slow + Fast' : 'Uniform', status: 'accent' },
+            { id: 'lb', x: 325, y: 105, label: 'L7 Load Balancer', sublabel: algo.toUpperCase(), status: 'healthy' },
+            ...servers.map((s, idx) => ({
+              id: s.id,
+              x: 610,
+              y: 32 + idx * 48,
+              label: s.name,
+              sublabel: s.healthy ? `${s.activeJobs.length} in-flight` : 'EVICTED',
+              status: (!s.healthy ? 'offline' : s.activeJobs.length >= 6 ? 'warn' : 'healthy') as 'offline' | 'warn' | 'healthy',
+            })),
+          ]}
+          edges={[
+            { from: 'clients', to: 'lb', active: isRunning, label: 'HTTPS' },
+            ...servers.map((s) => ({
+              from: 'lb',
+              to: s.id,
+              active: isRunning && s.healthy,
+              dashed: !s.healthy,
+              tone: (!s.healthy ? 'error' : s.activeJobs.length >= 6 ? 'warn' : 'success') as 'error' | 'warn' | 'success',
+            })),
+          ]}
+        />
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {servers.map((server) => (

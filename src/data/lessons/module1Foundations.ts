@@ -440,6 +440,16 @@ export const module1Lessons: ConceptLesson[] = [
         ],
       },
     ],
+    codeBlueprint: {
+      title: 'CDN Edge + Origin Shield Cache-Control Headers',
+      language: 'http',
+      caption: 'Serve stale responses immediately for 5 minutes while refreshing asynchronously in the background; shield origin with Surrogate-Control.',
+      code: `HTTP/1.1 200 OK
+Cache-Control: public, max-age=60, stale-while-revalidate=300, stale-if-error=86400
+CDN-Cache-Control: max-age=600
+Surrogate-Key: catalog-v2 product-4821
+ETag: "8f3a1c92e4"`,
+    },
     tradeOffs: [
       {
         approach: 'Immutable Content-Hashed URLs',

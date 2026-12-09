@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import {
   assignKeysToRing,
@@ -28,6 +29,7 @@ function polarToXY(angleDeg: number, radius: number, cx = 150, cy = 150) {
 }
 
 export const ConsistentHashingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [activeCount, setActiveCount] = useState(3);
   const [vnodesPerNode, setVnodesPerNode] = useState(4);
   const [keysMoved, setKeysMoved] = useState(0);
@@ -58,6 +60,9 @@ export const ConsistentHashingLab: React.FC<{ lesson: ConceptLesson }> = ({ less
     setKeysMoved(moved);
     setActiveCount(nextCount);
     setVnodesPerNode(nextVnodes);
+    if (nextVnodes === 1) completeExperiment(lesson.slug, 'exp-ch-1');
+    if (nextVnodes >= 16) completeExperiment(lesson.slug, 'exp-ch-2');
+    if (nextCount > activeCount) completeExperiment(lesson.slug, 'exp-ch-3');
   };
 
   const movedPct = Math.round((keysMoved / SAMPLE_KEYS.length) * 100);

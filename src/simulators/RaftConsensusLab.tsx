@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas, type TopologyEdge } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import {
   appendRaftEntry,
@@ -11,6 +13,7 @@ import {
 import { Crown, GitBranch, Plus, Skull, RefreshCw } from 'lucide-react';
 
 export const RaftConsensusLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [nodes, setNodes] = useState<RaftNode[]>(createInitialRaftCluster);
   const [partitioned, setPartitioned] = useState(false);
   const [statusText, setStatusText] = useState(
@@ -44,6 +47,8 @@ export const RaftConsensusLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }
     if (!candidate) return;
     const res = triggerRaftElection(nodes, candidate.id);
     setNodes(res.nodes);
+    if (res.elected && maxTerm >= 1) completeExperiment(lesson.slug, 'exp-raft-1');
+    if (!res.elected && partitioned) completeExperiment(lesson.slug, 'exp-raft-2');
     setStatusText(res.reason);
   };
 
@@ -80,6 +85,7 @@ export const RaftConsensusLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }
   const appendLog = () => {
     const res = appendRaftEntry(nodes);
     setNodes(res.nodes);
+    if (res.committed && partitioned) completeExperiment(lesson.slug, 'exp-raft-3');
     setStatusText(res.note);
   };
 
@@ -162,6 +168,54 @@ export const RaftConsensusLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }
             {partitioned ? 'Heal Partition' : 'Partition (2 vs 3)'}
           </button>
         </div>
+
+        <TopologyCanvas
+          height={220}
+          viewBoxHeight={230}
+          ariaLabel="5-node Raft consensus heartbeat and partition topology"
+          nodes={nodes.map((n, idx) => {
+            const coords = [
+              { x: 380, y: 40 },
+              { x: 600, y: 95 },
+              { x: 520, y: 185 },
+              { x: 240, y: 185 },
+              { x: 160, y: 95 },
+            ][idx];
+            return {
+              id: n.id,
+              x: coords.x,
+              y: coords.y,
+              label: `${n.label}${n.role === 'leader' ? ' 👑' : ''}`,
+              sublabel: `T${n.term} · Log #${n.logLength}`,
+              status:
+                n.role === 'dead'
+                  ? 'offline'
+                  : n.role === 'leader'
+                  ? 'healthy'
+                  : n.role === 'candidate'
+                  ? 'warn'
+                  : 'accent',
+              badge: partitioned ? `Grp ${n.partitionGroup}` : undefined,
+            };
+          })}
+          edges={
+            leader
+              ? nodes
+                  .filter((n) => n.id !== leader.id)
+                  .map((n): TopologyEdge => {
+                    const reachable =
+                      n.role !== 'dead' && n.partitionGroup === leader.partitionGroup;
+                    return {
+                      from: leader.id,
+                      to: n.id,
+                      active: reachable,
+                      dashed: !reachable,
+                      tone: reachable ? 'success' : 'error',
+                    };
+                  })
+              : []
+          }
+        />
 
         <div className="grid gap-3 sm:grid-cols-5">
           {nodes.map((node) => (

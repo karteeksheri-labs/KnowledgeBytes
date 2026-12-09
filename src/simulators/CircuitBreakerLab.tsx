@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { ShieldCheck, ShieldOff, Zap } from 'lucide-react';
 
@@ -7,6 +8,7 @@ type BreakerState = 'CLOSED' | 'OPEN' | 'HALF-OPEN';
 type RetryMode = 'aggressive' | 'jitter';
 
 export const CircuitBreakerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [breaker, setBreaker] = useState<BreakerState>('CLOSED');
   const [failureRatePct, setFailureRatePct] = useState(10);
   const [retryMode, setRetryMode] = useState<RetryMode>('jitter');
@@ -48,6 +50,7 @@ export const CircuitBreakerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson 
         } else {
           setBreaker('CLOSED');
           setConsecutiveFails(0);
+          completeExperiment(lesson.slug, 'exp-cb-2');
           setStatusText('HALF-OPEN canary succeeded! Circuit restored to CLOSED.');
         }
         return;
@@ -55,11 +58,13 @@ export const CircuitBreakerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson 
 
       // CLOSED state
       if (failed) {
+        if (retryMode === 'aggressive') completeExperiment(lesson.slug, 'exp-cb-3');
         setConsecutiveFails((prev) => {
           const nextF = prev + 1;
           if (nextF >= 4) {
             setBreaker('OPEN');
             setCooldownLeft(5);
+            completeExperiment(lesson.slug, 'exp-cb-1');
             setStatusText(
               '4 consecutive failures! Circuit TRIPPED → OPEN (short-circuiting to fallback).'
             );

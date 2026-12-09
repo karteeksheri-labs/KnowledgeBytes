@@ -1,16 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, GitFork } from 'lucide-react';
+import { ArrowRight, CheckCircle2, GitFork, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { systemDesignTrack, getLessonBySlug } from '@/data/systemDesignTrack';
 import { useLearning } from '@/context/LearningContext';
 
 export const KnowledgeGraphPage: React.FC = () => {
   const { progress } = useLearning();
   const [selectedSlug, setSelectedSlug] = useState<string>(systemDesignTrack.lessons[0].slug);
+  const [activeModuleId, setActiveModuleId] = useState<string>('all');
+  const [zoom, setZoom] = useState(1);
 
-  // Position nodes cleanly across 5 module columns inside an SVG coordinate space (1000 x 560)
   const nodePositions = useMemo(() => {
-    const map = new Map<string, { x: number; y: number; color: string }>();
+    const map = new Map<string, { x: number; y: number; color: string; moduleId: string }>();
     systemDesignTrack.modules.forEach((mod, colIdx) => {
       const colLessons = systemDesignTrack.lessons.filter((l) => l.moduleId === mod.id);
       const x = 100 + colIdx * 200;
@@ -20,6 +21,7 @@ export const KnowledgeGraphPage: React.FC = () => {
           x,
           y: 65 + gap * (rowIdx + 1),
           color: mod.accentColor,
+          moduleId: mod.id,
         });
       });
     });
@@ -32,7 +34,7 @@ export const KnowledgeGraphPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--accent-primary)]">
             <GitFork className="h-3.5 w-3.5" /> KNOWLEDGE DEPENDENCY MAP
@@ -41,20 +43,115 @@ export const KnowledgeGraphPage: React.FC = () => {
             How System Design Concepts Connect
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Click any concept node to inspect its prerequisites, downstream applications, and launch
-            its lab.
+            Filter by module, zoom the dependency graph, and click any node to inspect prerequisites
+            and downstream architectures.
           </p>
         </div>
+
+        {/* Zoom & Legend Controls */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Completed
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Module Color
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
+              className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              aria-label="Zoom out graph"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-2 font-mono text-xs font-semibold">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.15).toFixed(2))))}
+              className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              aria-label="Zoom in graph"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              aria-label="Reset graph zoom"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Module Focus Pills */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveModuleId('all')}
+          className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+            activeModuleId === 'all'
+              ? 'bg-[var(--accent-primary)] text-white'
+              : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+          }`}
+        >
+          All Modules
+        </button>
+        {systemDesignTrack.modules.map((mod) => (
+          <button
+            key={mod.id}
+            type="button"
+            onClick={() => setActiveModuleId(mod.id)}
+            className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+              activeModuleId === mod.id
+                ? 'bg-[var(--accent-primary)] text-white'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {mod.order}. {mod.title}
+          </button>
+        ))}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         {/* Interactive SVG Graph */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-lab-grid p-4 overflow-x-auto">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-lab-grid p-4 overflow-auto">
           <svg
             viewBox="0 0 1000 540"
-            className="min-w-[780px] w-full h-auto"
+            style={{ width: `${Math.round(zoom * 100)}%`, minWidth: 660 }}
+            className="h-auto transition-[width] duration-200"
             aria-label="System Design Concept Dependency Graph"
           >
+            <defs>
+              <marker
+                id="graph-arrow"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="5"
+                markerHeight="5"
+                orient="auto"
+              >
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--border-strong)" />
+              </marker>
+              <marker
+                id="graph-arrow-active"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="5.5"
+                markerHeight="5.5"
+                orient="auto"
+              >
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--accent-primary)" />
+              </marker>
+            </defs>
+
             {/* Module Column Headers */}
             {systemDesignTrack.modules.map((mod, idx) => (
               <text
@@ -75,14 +172,18 @@ export const KnowledgeGraphPage: React.FC = () => {
               if (!p1 || !p2) return null;
               const isConnected = edge.from === selectedSlug || edge.to === selectedSlug;
               const midX = (p1.x + p2.x) / 2;
+              const x1 = p1.x + 76;
+              const x2 = p2.x - 80;
               return (
                 <path
                   key={idx}
-                  d={`M ${p1.x} ${p1.y} C ${midX} ${p1.y}, ${midX} ${p2.y}, ${p2.x} ${p2.y}`}
+                  d={`M ${x1} ${p1.y} C ${midX} ${p1.y}, ${midX} ${p2.y}, ${x2} ${p2.y}`}
                   fill="none"
                   stroke={isConnected ? 'var(--accent-primary)' : 'var(--border-strong)'}
-                  strokeWidth={isConnected ? 2.5 : 1.2}
-                  opacity={isConnected ? 0.95 : 0.4}
+                  strokeWidth={isConnected ? 2.4 : 1.2}
+                  strokeDasharray={isConnected ? '6 4' : undefined}
+                  markerEnd={isConnected ? 'url(#graph-arrow-active)' : 'url(#graph-arrow)'}
+                  opacity={isConnected ? 0.95 : activeModuleId === 'all' ? 0.35 : 0.15}
                 />
               );
             })}
@@ -96,6 +197,11 @@ export const KnowledgeGraphPage: React.FC = () => {
               const isNeighbor =
                 incoming.some((e) => e.from === lesson.slug) ||
                 outgoing.some((e) => e.to === lesson.slug);
+              const dimmed =
+                activeModuleId !== 'all' &&
+                lesson.moduleId !== activeModuleId &&
+                !isSelected &&
+                !isNeighbor;
 
               const shortTitle =
                 lesson.title.length > 22
@@ -107,6 +213,7 @@ export const KnowledgeGraphPage: React.FC = () => {
                   key={lesson.id}
                   onClick={() => setSelectedSlug(lesson.slug)}
                   className="cursor-pointer"
+                  opacity={dimmed ? 0.35 : 1}
                 >
                   <rect
                     x={pos.x - 76}

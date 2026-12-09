@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Link2, Link2Off, Database, AlertCircle } from 'lucide-react';
 
 export const CapPacelcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [mode, setMode] = useState<'CP' | 'AP'>('CP');
   const [partitioned, setPartitioned] = useState(false);
   const [dcAValue, setDcAValue] = useState('price=$49');
@@ -44,6 +47,7 @@ export const CapPacelcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =>
     if (!partitioned) {
       setDcBValue(nextVal);
       setDivergent(false);
+      completeExperiment(lesson.slug, 'exp-cap-1');
       setStatusText(
         mode === 'CP'
           ? `EC (Healthy Sync): Replicated "${nextVal}" to DC-B synchronously (85ms RTT).`
@@ -73,6 +77,7 @@ export const CapPacelcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =>
       setStatusText(`Wrote "${nextVal}" to DC-B and synced to DC-A.`);
     } else {
       setDivergent(true);
+      completeExperiment(lesson.slug, 'exp-cap-3');
       setStatusText(
         `AP SPLIT WRITE: DC-B accepted "${nextVal}" while partitioned! DC-A (${dcAValue}) ≠ DC-B (${nextVal}).`
       );
@@ -82,6 +87,7 @@ export const CapPacelcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =>
   const readDcB = () => {
     if (partitioned && mode === 'CP') {
       setDcBReadError(true);
+      completeExperiment(lesson.slug, 'exp-cap-2');
       setStatusText('CP REFUSAL (503): DC-B refuses read rather than risk returning stale data.');
       return;
     }
@@ -152,6 +158,34 @@ export const CapPacelcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =>
             )}
           </button>
         </div>
+
+        <TopologyCanvas
+          height={150}
+          viewBoxHeight={150}
+          ariaLabel="Cross-datacenter replication and partition link"
+          nodes={[
+            { id: 'dca', x: 165, y: 75, label: 'DC-A (US-East)', sublabel: dcAValue, status: 'healthy' },
+            {
+              id: 'dcb',
+              x: 595,
+              y: 75,
+              label: 'DC-B (EU-West)',
+              sublabel: partitioned && mode === 'CP' ? '503 Refused' : dcBValue,
+              status: partitioned && mode === 'CP' ? 'error' : divergent ? 'warn' : 'healthy',
+            },
+          ]}
+          edges={[
+            {
+              from: 'dca',
+              to: 'dcb',
+              label: partitioned ? '⚡ FIBER CUT (PARTITION)' : mode === 'CP' ? 'Sync EC (85ms)' : 'Async EL (2ms)',
+              active: !partitioned,
+              dashed: partitioned,
+              tone: partitioned ? 'error' : mode === 'CP' ? 'normal' : 'success',
+              bidirectional: !partitioned,
+            },
+          ]}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           {/* DC-A */}

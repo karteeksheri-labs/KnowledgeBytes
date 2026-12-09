@@ -319,6 +319,22 @@ export const module3Lessons: ConceptLesson[] = [
         },
       },
     ],
+    codeBlueprint: {
+      title: 'Consistent Hash Ring Lookup (Binary Search)',
+      language: 'typescript',
+      caption: 'O(log V) clockwise ring lookup over sorted virtual node tokens.',
+      code: `function getTargetNode(key: string, sortedRing: { hash: number; nodeId: string }[]): string {
+  const target = fnv1a32(key);
+  let lo = 0, hi = sortedRing.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sortedRing[mid].hash >= target) hi = mid - 1;
+    else lo = mid + 1;
+  }
+  // Wrap past 2^32 - 1 back to index 0
+  return sortedRing[lo % sortedRing.length].nodeId;
+}`,
+    },
     tradeOffs: [
       {
         approach: 'Hash Partitioning (Consistent Ring)',

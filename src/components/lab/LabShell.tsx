@@ -58,9 +58,11 @@ export const LabShell: React.FC<LabShellProps> = ({
   statusText,
   children,
 }) => {
-  const { progress, markExperimentDone } = useLearning();
+  const { progress, markExperimentDone, recentlyCompletedExp } = useLearning();
   const [showExperiments, setShowExperiments] = useState(true);
   const completedIds = progress.completedExperiments[lessonSlug] ?? [];
+  const justVerifiedHere =
+    recentlyCompletedExp?.lessonSlug === lessonSlug ? recentlyCompletedExp.experimentId : null;
 
   const toneClass = (tone?: TelemetryMetric['tone']) => {
     switch (tone) {
@@ -195,6 +197,11 @@ export const LabShell: React.FC<LabShellProps> = ({
             <span className="inline-flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               Guided Lab Experiments ({completedIds.length}/{experiments.length} completed)
+              {justVerifiedHere && (
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400 animate-pulse">
+                  Auto-verified!
+                </span>
+              )}
             </span>
             {showExperiments ? (
               <ChevronUp className="h-4 w-4" />
@@ -207,13 +214,16 @@ export const LabShell: React.FC<LabShellProps> = ({
             <div className="grid gap-2.5 px-5 pb-4 md:grid-cols-2 lg:grid-cols-3">
               {experiments.map((exp, idx) => {
                 const done = completedIds.includes(exp.id);
+                const isJustVerified = justVerifiedHere === exp.id;
                 return (
                   <button
                     key={exp.id}
                     type="button"
                     onClick={() => markExperimentDone(lessonSlug, exp.id)}
                     className={`group flex flex-col justify-between rounded-xl border p-3 text-left transition-all cursor-pointer ${
-                      done
+                      isJustVerified
+                        ? 'border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-500/30'
+                        : done
                         ? 'border-emerald-500/40 bg-emerald-500/5'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
                     }`}

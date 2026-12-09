@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas, type TopologyEdge, type TopologyNode } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Server, Database, AlertTriangle, Plus, Trash2 } from 'lucide-react';
 
@@ -11,6 +13,7 @@ interface AppNode {
 }
 
 export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [mode, setMode] = useState<'vertical' | 'horizontal'>('horizontal');
   const [sharedSession, setSharedSession] = useState(true);
   const [rps, setRps] = useState(3500);
@@ -28,6 +31,23 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
 
   const verticalCap = 5000;
   const perNodeCap = 2200;
+
+  useEffect(() => {
+    if (mode === 'vertical' && rps > 6000) {
+      completeExperiment(lesson.slug, 'exp-scale-1');
+    }
+    if (mode === 'horizontal' && !sharedSession) {
+      completeExperiment(lesson.slug, 'exp-scale-2');
+    }
+    if (
+      mode === 'horizontal' &&
+      sharedSession &&
+      nodes.length >= 4 &&
+      nodes.some((n) => !n.alive)
+    ) {
+      completeExperiment(lesson.slug, 'exp-scale-3');
+    }
+  }, [mode, rps, sharedSession, nodes, lesson.slug, completeExperiment]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -53,15 +73,14 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
         }
         const perNodeRps = rps / aliveNodes.length;
         const utilPct = Math.min(100, Math.round((perNodeRps / perNodeCap) * 100));
-        setNodes((prev) =>
-          prev.map((n) => ({ ...n, loadPct: n.alive ? utilPct : 0 }))
-        );
+        setNodes((prev) => prev.map((n) => ({ ...n, loadPct: n.alive ? utilPct : 0 })));
 
         const capacityErr =
           perNodeRps > perNodeCap ? Math.round(((perNodeRps - perNodeCap) / perNodeRps) * 100) : 0;
-        const statefulErr = !sharedSession && aliveNodes.length > 1
-          ? Math.round(((aliveNodes.length - 1) / aliveNodes.length) * 100)
-          : 0;
+        const statefulErr =
+          !sharedSession && aliveNodes.length > 1
+            ? Math.round(((aliveNodes.length - 1) / aliveNodes.length) * 100)
+            : 0;
         const totalErr = Math.min(100, Math.max(capacityErr, statefulErr));
 
         const lat = perNodeRps > perNodeCap ? 260 : 16 + utilPct * 0.28 + (sharedSession ? 2 : 0);
@@ -87,7 +106,10 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
   const addNode = () => {
     if (nodes.length >= 6) return;
     const idx = nodes.length + 1;
-    setNodes((prev) => [...prev, { id: `n${Date.now()}`, name: `App-${idx}`, alive: true, loadPct: 20 }]);
+    setNodes((prev) => [
+      ...prev,
+      { id: `n${Date.now()}`, name: `App-${idx}`, alive: true, loadPct: 20 },
+    ]);
   };
 
   const toggleNodeAlive = (id: string) => {
@@ -106,6 +128,54 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
   };
 
   const latestLat = latencyHistory[latencyHistory.length - 1] ?? 20;
+
+  // Build dynamic SVG topology for Horizontal mode
+  const horizNodes: TopologyNode[] = [
+    { id: 'lb', x: 100, y: 110, label: 'Load Balancer', sublabel: `${rps} RPS`, status: 'accent' },
+    ...nodes.slice(0, 4).map((n, idx) => ({
+      id: n.id,
+      x: 370,
+      y: 35 + idx * 50,
+      label: n.name,
+      sublabel: n.alive ? `${n.loadPct}% CPU` : 'OFFLINE',
+      status: (!n.alive
+        ? 'offline'
+        : n.loadPct > 85
+        ? 'error'
+        : !sharedSession && idx > 0
+        ? 'warn'
+        : 'healthy') as TopologyNode['status'],
+    })),
+    {
+      id: 'redis',
+      x: 640,
+      y: 110,
+      label: sharedSession ? 'Shared Redis' : 'No Shared Store',
+      sublabel: sharedSession ? 'Stateless OK' : 'Local RAM Trap',
+      status: sharedSession ? 'healthy' : 'error',
+    },
+  ];
+
+  const horizEdges: TopologyEdge[] = [
+    ...nodes.slice(0, 4).map((n) => ({
+      from: 'lb',
+      to: n.id,
+      active: isRunning && n.alive,
+      dashed: !n.alive,
+      tone: (!n.alive
+        ? 'error'
+        : !sharedSession && n.id !== nodes[0].id
+        ? 'warn'
+        : 'success') as TopologyEdge['tone'],
+    })),
+    ...nodes.slice(0, 4).map((n) => ({
+      from: n.id,
+      to: 'redis',
+      active: isRunning && n.alive && sharedSession,
+      dashed: !sharedSession || !n.alive,
+      tone: (sharedSession ? 'normal' : 'error') as TopologyEdge['tone'],
+    })),
+  ];
 
   return (
     <LabShell
@@ -147,7 +217,6 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
       ]}
     >
       <div className="space-y-5">
-        {/* Controls Row */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <label className="flex-1 min-w-[220px] space-y-1">
             <div className="flex justify-between text-xs">
@@ -176,7 +245,9 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
                     : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                 }`}
               >
-                {sharedSession ? 'Session: Shared Redis (Stateless)' : 'Session: Local RAM (Stateful)'}
+                {sharedSession
+                  ? 'Session: Shared Redis (Stateless)'
+                  : 'Session: Local RAM (Stateful)'}
               </button>
 
               <button
@@ -192,7 +263,6 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
           )}
         </div>
 
-        {/* Visual Topology */}
         {mode === 'vertical' ? (
           <div className="flex flex-col items-center justify-center py-6">
             <div
@@ -232,6 +302,13 @@ export const ScalingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
           </div>
         ) : (
           <div className="space-y-4">
+            <TopologyCanvas
+              nodes={horizNodes}
+              edges={horizEdges}
+              height={220}
+              ariaLabel="Horizontal scaling topology with load balancer and shared session store"
+            />
+
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {nodes.map((node) => (
                 <div

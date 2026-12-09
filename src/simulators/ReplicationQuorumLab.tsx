@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import {
   isStrongQuorum,
@@ -16,6 +18,7 @@ const INITIAL_REPLICAS: ReplicaNodeState[] = [
 ];
 
 export const ReplicationQuorumLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [nodes, setNodes] = useState<ReplicaNodeState[]>(INITIAL_REPLICAS);
   const [w, setW] = useState(1);
   const [r, setR] = useState(1);
@@ -42,6 +45,13 @@ export const ReplicationQuorumLab: React.FC<{ lesson: ConceptLesson }> = ({ less
     const res = performQuorumRead(nodes, r, globalVersion, readRepair);
     setNodes(res.nodes);
     setLastRead({ val: res.value, ver: res.version, stale: res.isStale });
+    if (res.isStale) completeExperiment(lesson.slug, 'exp-rep-1');
+    if (strongOverlap && !res.isStale && globalVersion > 1) {
+      completeExperiment(lesson.slug, 'exp-rep-2');
+    }
+    if (res.repairedNodes.length > 0) {
+      completeExperiment(lesson.slug, 'exp-rep-3');
+    }
     setStatusText(
       res.isStale
         ? `STALE READ! Got "${res.value}" (v${res.version}) while latest committed is v${globalVersion} because W+R <= N!`
@@ -141,6 +151,30 @@ export const ReplicationQuorumLab: React.FC<{ lesson: ConceptLesson }> = ({ less
             </button>
           </div>
         </div>
+
+        <TopologyCanvas
+          height={185}
+          viewBoxHeight={185}
+          ariaLabel="Dynamo Quorum Coordinator to 3 Replicas"
+          nodes={[
+            { id: 'coord', x: 140, y: 92, label: 'Coordinator', sublabel: `W=${w} · R=${r}`, status: 'accent' },
+            ...nodes.map((node, idx) => ({
+              id: node.id,
+              x: 560,
+              y: 34 + idx * 58,
+              label: node.label,
+              sublabel: `v${node.version} (${node.lagMs}ms)`,
+              status: (!node.healthy ? 'offline' : node.version < globalVersion ? 'warn' : 'healthy') as 'offline' | 'warn' | 'healthy',
+            })),
+          ]}
+          edges={nodes.map((node) => ({
+            from: 'coord',
+            to: node.id,
+            active: node.healthy,
+            dashed: !node.healthy || node.version < globalVersion,
+            tone: !node.healthy ? 'error' : node.version < globalVersion ? 'warn' : 'success',
+          }))}
+        />
 
         <div className="grid gap-3 sm:grid-cols-3">
           {nodes.map((node) => {

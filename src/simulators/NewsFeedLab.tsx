@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Megaphone, RefreshCw, Sparkles, Users } from 'lucide-react';
 
 type FanoutMode = 'push' | 'pull' | 'hybrid';
 
 export const NewsFeedLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [mode, setMode] = useState<FanoutMode>('push');
   const [authorType, setAuthorType] = useState<'normal' | 'celebrity'>('normal');
   const [queueMutations, setQueueMutations] = useState(0);
@@ -29,6 +32,8 @@ export const NewsFeedLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => 
     if (mode === 'push') {
       setQueueMutations((q) => q + followers);
       setReadLatencyMs(4);
+      if (isCeleb) completeExperiment(lesson.slug, 'exp-feed-2');
+      else completeExperiment(lesson.slug, 'exp-feed-1');
       setStatusText(
         isCeleb
           ? 'CELEBRITY QUEUE STORM! Pure Fan-out-on-Write queued 10,000,000 Redis timeline writes!'
@@ -42,6 +47,7 @@ export const NewsFeedLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => 
       );
     } else {
       // Hybrid
+      completeExperiment(lesson.slug, 'exp-feed-3');
       if (isCeleb) {
         setQueueMutations((q) => q + 1);
         setReadLatencyMs(18);
@@ -152,6 +158,67 @@ export const NewsFeedLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => 
             </button>
           </div>
         </div>
+
+        <TopologyCanvas
+          height={165}
+          viewBoxHeight={165}
+          ariaLabel="News Feed fan-out topology"
+          nodes={[
+            {
+              id: 'author',
+              x: 100,
+              y: 82,
+              label: authorType === 'celebrity' ? 'Celebrity (10M)' : 'Normal (250)',
+              sublabel: 'Publishes Post',
+              status: authorType === 'celebrity' && mode === 'push' ? 'error' : 'accent',
+            },
+            {
+              id: 'worker',
+              x: 365,
+              y: 45,
+              label: 'Fan-out Workers',
+              sublabel: mode === 'pull' ? 'Bypassed' : `${queueMutations.toLocaleString()} ops`,
+              status: mode === 'push' && authorType === 'celebrity' ? 'error' : 'healthy',
+            },
+            {
+              id: 'celeb-cache',
+              x: 365,
+              y: 125,
+              label: 'Post Cache (Pull)',
+              sublabel: 'O(1) Write',
+              status: 'healthy',
+            },
+            {
+              id: 'reader',
+              x: 635,
+              y: 82,
+              label: 'Follower Feed',
+              sublabel: `${readLatencyMs}ms read`,
+              status: readLatencyMs > 100 ? 'warn' : 'healthy',
+            },
+          ]}
+          edges={[
+            {
+              from: 'author',
+              to: 'worker',
+              active: mode === 'push' || (mode === 'hybrid' && authorType === 'normal'),
+              dashed: mode === 'pull' || (mode === 'hybrid' && authorType === 'celebrity'),
+              tone: mode === 'push' && authorType === 'celebrity' ? 'error' : 'success',
+            },
+            {
+              from: 'author',
+              to: 'celeb-cache',
+              active: mode === 'pull' || (mode === 'hybrid' && authorType === 'celebrity'),
+            },
+            { from: 'worker', to: 'reader', active: mode !== 'pull', tone: 'success' },
+            {
+              from: 'celeb-cache',
+              to: 'reader',
+              active: mode === 'pull' || mode === 'hybrid',
+              tone: mode === 'pull' ? 'warn' : 'normal',
+            },
+          ]}
+        />
 
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">

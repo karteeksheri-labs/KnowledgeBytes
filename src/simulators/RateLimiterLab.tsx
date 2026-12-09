@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import {
   advanceRateLimiterTick,
@@ -17,6 +18,7 @@ interface ReqEvent {
 }
 
 export const RateLimiterLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [algo, setAlgo] = useState<RateLimiterAlgorithm>('token-bucket');
   const [state, setState] = useState<RateLimiterState>(() =>
     createInitialRateLimiter('token-bucket', 8, 2, 5)
@@ -64,6 +66,15 @@ export const RateLimiterLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) 
         });
       }
       setEvents((e) => [...newEvents, ...e].slice(0, 18));
+      if (algo === 'fixed-window' && cur.accepted > cur.capacity) {
+        completeExperiment(lesson.slug, 'exp-rl-1');
+      }
+      if (algo === 'sliding-window' && blockCount > 0) {
+        completeExperiment(lesson.slug, 'exp-rl-2');
+      }
+      if ((algo === 'token-bucket' || algo === 'leaky-bucket') && count >= 8) {
+        completeExperiment(lesson.slug, 'exp-rl-3');
+      }
       setStatusText(
         `Sent ${count} req(s) at t=${nowSec}s → ${passCount} passed (200 OK), ${blockCount} throttled (429).`
       );

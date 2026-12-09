@@ -17,12 +17,29 @@ import { useLearning } from '@/context/LearningContext';
 import { SimulatorRenderer } from '@/simulators/SimulatorRegistry';
 import { ConceptQuiz } from '@/components/lesson/ConceptQuiz';
 import { InlineCodeText } from '@/components/lesson/InlineCodeText';
+import { CodeBlueprint } from '@/components/lesson/CodeBlueprint';
+import { LessonNotes } from '@/components/lesson/LessonNotes';
 
 export const LessonPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { progress, toggleLessonComplete, toggleBookmark, setLastVisited } = useLearning();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [readProgress, setReadProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight <= 0) {
+        setReadProgress(0);
+        return;
+      }
+      setReadProgress(Math.min(100, Math.max(0, Math.round((window.scrollY / docHeight) * 100))));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [slug]);
 
   const lesson = slug ? getLessonBySlug(slug) : systemDesignTrack.lessons[0];
 
@@ -108,7 +125,19 @@ export const LessonPage: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+    <>
+      {/* Sticky Reading Progress Bar */}
+      <div
+        className="fixed top-14 left-0 right-0 z-30 h-0.5 bg-transparent pointer-events-none"
+        aria-hidden="true"
+      >
+        <div
+          className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500 transition-[width] duration-150"
+          style={{ width: `${readProgress}%` }}
+        />
+      </div>
+
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
       {/* Mobile Syllabus Toggle */}
       <div className="flex items-center justify-between border-b border-[var(--border-subtle)] py-3 lg:hidden">
         <button
@@ -203,7 +232,7 @@ export const LessonPage: React.FC = () => {
               <Lightbulb className="h-4 w-4" /> Core Mental Model
             </div>
             <p className="mt-2 text-sm font-medium leading-relaxed text-[var(--text-primary)]">
-              {lesson.mentalModel}
+              <InlineCodeText text={lesson.mentalModel} />
             </p>
             <ul className="mt-3 space-y-1.5 border-t border-blue-500/20 pt-3">
               {lesson.keyTakeaways.map((tk, i) => (
@@ -275,13 +304,16 @@ export const LessonPage: React.FC = () => {
                         sec.callout.kind === 'formula' ? 'font-mono font-semibold' : ''
                       }`}
                     >
-                      {sec.callout.body}
+                      <InlineCodeText text={sec.callout.body} />
                     </p>
                   </div>
                 )}
               </section>
             ))}
           </div>
+
+          {/* Engineering Code Blueprint (if present) */}
+          {lesson.codeBlueprint && <CodeBlueprint blueprint={lesson.codeBlueprint} />}
 
           {/* Trade-Off Matrix */}
           <section id="trade-offs" className="mt-10 space-y-3">
@@ -302,12 +334,16 @@ export const LessonPage: React.FC = () => {
                   {lesson.tradeOffs.map((row) => (
                     <tr key={row.approach}>
                       <td className="px-4 py-3 font-bold text-[var(--text-primary)]">
-                        {row.approach}
+                        <InlineCodeText text={row.approach} />
                       </td>
-                      <td className="px-4 py-3 text-[var(--text-secondary)]">{row.pros}</td>
-                      <td className="px-4 py-3 text-[var(--text-secondary)]">{row.cons}</td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">
+                        <InlineCodeText text={row.pros} />
+                      </td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">
+                        <InlineCodeText text={row.cons} />
+                      </td>
                       <td className="px-4 py-3 font-medium text-[var(--accent-primary)]">
-                        {row.bestFor}
+                        <InlineCodeText text={row.bestFor} />
                       </td>
                     </tr>
                   ))}
@@ -337,6 +373,9 @@ export const LessonPage: React.FC = () => {
               ))}
             </div>
           </section>
+
+          {/* Personal Notes Scratchpad */}
+          <LessonNotes lessonSlug={lesson.slug} />
 
           {/* Interactive Concept Check */}
           <ConceptQuiz lessonSlug={lesson.slug} questions={lesson.quiz} />
@@ -404,6 +443,14 @@ export const LessonPage: React.FC = () => {
                 {s.title}
               </a>
             ))}
+            {lesson.codeBlueprint && (
+              <a
+                href="#code-blueprint"
+                className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+              >
+                Code Blueprint
+              </a>
+            )}
             <a
               href="#trade-offs"
               className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
@@ -417,6 +464,12 @@ export const LessonPage: React.FC = () => {
               In Production
             </a>
             <a
+              href="#personal-notes"
+              className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+            >
+              Personal Notes
+            </a>
+            <a
               href="#concept-check"
               className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
             >
@@ -426,5 +479,6 @@ export const LessonPage: React.FC = () => {
         </aside>
       </div>
     </div>
+    </>
   );
 };

@@ -1,11 +1,11 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Cpu, GitFork, Moon, Search, Sun } from 'lucide-react';
+import { BookOpen, Cpu, GitFork, Keyboard, Layers, Moon, Search, Sun } from 'lucide-react';
 import { useLearning } from '@/context/LearningContext';
 import { systemDesignTrack } from '@/data/systemDesignTrack';
 
 export const TopNav: React.FC = () => {
-  const { theme, toggleTheme, progress, setIsSearchOpen } = useLearning();
+  const { theme, toggleTheme, progress, setIsSearchOpen, setIsShortcutsOpen } = useLearning();
   const location = useLocation();
   const totalLessons = systemDesignTrack.lessons.length;
   const completedCount = progress.completedLessons.length;
@@ -35,28 +35,39 @@ export const TopNav: React.FC = () => {
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+          <nav className="hidden md:flex items-center gap-1 whitespace-nowrap" aria-label="Primary navigation">
             <Link
               to="/system-design"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
                 isActive('/system-design')
                   ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
               }`}
             >
-              <BookOpen className="h-4 w-4" />
+              <BookOpen className="h-4 w-4 shrink-0" />
               System Design
             </Link>
             <Link
               to="/graph"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
                 isActive('/graph')
                   ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
               }`}
             >
-              <GitFork className="h-4 w-4" />
+              <GitFork className="h-4 w-4 shrink-0" />
               Concept Graph
+            </Link>
+            <Link
+              to="/review"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                isActive('/review')
+                  ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <Layers className="h-4 w-4 shrink-0" />
+              Review
             </Link>
           </nav>
         </div>
@@ -90,6 +101,16 @@ export const TopNav: React.FC = () => {
               {completedCount}/{totalLessons}
             </span>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setIsShortcutsOpen(true)}
+            className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+          >
+            <Keyboard className="h-4 w-4" />
+          </button>
 
           <button
             type="button"
@@ -129,6 +150,17 @@ export const TopNav: React.FC = () => {
         >
           <GitFork className="h-3.5 w-3.5" />
           Concept Graph
+        </Link>
+        <Link
+          to="/review"
+          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+            isActive('/review')
+              ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5" />
+          Review
         </Link>
       </nav>
     </header>

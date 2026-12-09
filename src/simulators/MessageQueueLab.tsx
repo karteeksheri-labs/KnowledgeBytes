@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { AlertTriangle, Layers, Send, ShieldCheck } from 'lucide-react';
 
@@ -10,6 +11,7 @@ interface QueueMsg {
 }
 
 export const MessageQueueLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [partitions] = useState(3);
   const [consumers, setConsumers] = useState(3);
   const [idempotent, setIdempotent] = useState(true);
@@ -63,7 +65,11 @@ export const MessageQueueLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
     }
 
     setTopic(nextTopic);
-    if (newDlq.length > 0) setDlq((prev) => [...prev, ...newDlq]);
+    if (newDlq.length > 0) {
+      setDlq((prev) => [...prev, ...newDlq]);
+      completeExperiment(lesson.slug, 'exp-mq-2');
+    }
+    if (consumers > partitions) completeExperiment(lesson.slug, 'exp-mq-1');
     if (newlyProcessed.length > 0) {
       setProcessedIds((prev) => [...prev, ...newlyProcessed]);
       setLedgerEffects((e) => e + newlyProcessed.length);
@@ -85,6 +91,7 @@ export const MessageQueueLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
       return;
     }
     if (idempotent) {
+      completeExperiment(lesson.slug, 'exp-mq-3');
       setStatusText(`IDEMPOTENT DEDUP: Broker redelivered ${dupId}, consumer saw duplicate key and safely skipped!`);
     } else {
       setLedgerEffects((e) => e + 1);

@@ -189,6 +189,24 @@ export const module2Lessons: ConceptLesson[] = [
         ],
       },
     ],
+    codeBlueprint: {
+      title: 'Atomic Redis Lua Token Bucket Limiter',
+      language: 'lua',
+      caption: 'Executes check, refill, and decrement in a single atomic Redis round-trip with zero race conditions across API gateways.',
+      code: `-- KEYS[1] = "rl:user:42", ARGV = {capacity, refill_rate_per_sec, now_sec}
+local bucket = redis.call("HMGET", KEYS[1], "tokens", "ts")
+local tokens = tonumber(bucket[1]) or tonumber(ARGV[1])
+local last_ts = tonumber(bucket[2]) or tonumber(ARGV[3])
+
+local delta = math.max(0, tonumber(ARGV[3]) - last_ts)
+tokens = math.min(tonumber(ARGV[1]), tokens + delta * tonumber(ARGV[2]))
+
+if tokens < 1 then return {0, tokens} end
+tokens = tokens - 1
+redis.call("HMSET", KEYS[1], "tokens", tokens, "ts", ARGV[3])
+redis.call("EXPIRE", KEYS[1], 60)
+return {1, tokens}`,
+    },
     tradeOffs: [
       {
         approach: 'Token Bucket',

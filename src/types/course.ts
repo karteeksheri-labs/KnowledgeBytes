@@ -60,6 +60,13 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface CodeBlueprint {
+  title: string;
+  language: string;
+  caption: string;
+  code: string;
+}
+
 export interface ConceptLesson {
   id: string;
   slug: string;
@@ -75,6 +82,7 @@ export interface ConceptLesson {
   keyTakeaways: string[];
   experiments: ExperimentStep[];
   sections: LessonSection[];
+  codeBlueprint?: CodeBlueprint;
   tradeOffs: TradeOffRow[];
   productionCases: ProductionCase[];
   quiz: QuizQuestion[];

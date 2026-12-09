@@ -7,6 +7,7 @@ interface LearningProgress {
   completedExperiments: Record<string, string[]>;
   quizAnswers: Record<string, Record<string, number>>;
   bookmarks: string[];
+  notes: Record<string, string>;
   lastVisitedSlug: string | null;
 }
 
@@ -16,12 +17,17 @@ interface LearningContextValue {
   progress: LearningProgress;
   toggleLessonComplete: (slug: string) => void;
   markExperimentDone: (lessonSlug: string, experimentId: string) => void;
+  completeExperiment: (lessonSlug: string, experimentId: string) => void;
+  recentlyCompletedExp: { lessonSlug: string; experimentId: string } | null;
   recordQuizAnswer: (lessonSlug: string, questionId: string, optionIndex: number) => void;
   resetLessonQuiz: (lessonSlug: string) => void;
   toggleBookmark: (slug: string) => void;
+  setLessonNote: (slug: string, note: string) => void;
   setLastVisited: (slug: string) => void;
   isSearchOpen: boolean;
   setIsSearchOpen: (open: boolean) => void;
+  isShortcutsOpen: boolean;
+  setIsShortcutsOpen: (open: boolean) => void;
 }
 
 const STORAGE_KEY = 'kb_learning_progress_v1';
@@ -32,6 +38,7 @@ const defaultProgress: LearningProgress = {
   completedExperiments: {},
   quizAnswers: {},
   bookmarks: [],
+  notes: {},
   lastVisitedSlug: null,
 };
 
@@ -58,6 +65,7 @@ function loadInitialProgress(): LearningProgress {
       completedExperiments: parsed.completedExperiments ?? {},
       quizAnswers: parsed.quizAnswers ?? {},
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+      notes: parsed.notes ?? {},
       lastVisitedSlug: typeof parsed.lastVisitedSlug === 'string' ? parsed.lastVisitedSlug : null,
     };
   } catch {
@@ -69,6 +77,11 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [theme, setTheme] = useState<Theme>(loadInitialTheme);
   const [progress, setProgress] = useState<LearningProgress>(loadInitialProgress);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [recentlyCompletedExp, setRecentlyCompletedExp] = useState<{
+    lessonSlug: string;
+    experimentId: string;
+  } | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -97,6 +110,13 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchOpen((prev) => !prev);
+        return;
+      }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -131,6 +151,26 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         completedExperiments: {
           ...prev.completedExperiments,
           [lessonSlug]: updated,
+        },
+      };
+    });
+  }, []);
+
+  const completeExperiment = useCallback((lessonSlug: string, experimentId: string) => {
+    setProgress((prev) => {
+      const current = prev.completedExperiments[lessonSlug] ?? [];
+      if (current.includes(experimentId)) return prev;
+      setRecentlyCompletedExp({ lessonSlug, experimentId });
+      setTimeout(() => {
+        setRecentlyCompletedExp((cur) =>
+          cur?.lessonSlug === lessonSlug && cur?.experimentId === experimentId ? null : cur
+        );
+      }, 3200);
+      return {
+        ...prev,
+        completedExperiments: {
+          ...prev.completedExperiments,
+          [lessonSlug]: [...current, experimentId],
         },
       };
     });
@@ -172,6 +212,16 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
+  const setLessonNote = useCallback((slug: string, note: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      notes: {
+        ...prev.notes,
+        [slug]: note,
+      },
+    }));
+  }, []);
+
   const setLastVisited = useCallback((slug: string) => {
     setProgress((prev) =>
       prev.lastVisitedSlug === slug ? prev : { ...prev, lastVisitedSlug: slug }
@@ -186,12 +236,17 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         progress,
         toggleLessonComplete,
         markExperimentDone,
+        completeExperiment,
+        recentlyCompletedExp,
         recordQuizAnswer,
         resetLessonQuiz,
         toggleBookmark,
+        setLessonNote,
         setLastVisited,
         isSearchOpen,
         setIsSearchOpen,
+        isShortcutsOpen,
+        setIsShortcutsOpen,
       }}
     >
       {children}

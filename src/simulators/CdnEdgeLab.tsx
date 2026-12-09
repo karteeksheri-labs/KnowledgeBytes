@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Flame, Globe2, Shield, Trash2 } from 'lucide-react';
 
@@ -19,6 +21,7 @@ const INITIAL_EDGES: RegionEdge[] = [
 ];
 
 export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [cdnEnabled, setCdnEnabled] = useState(true);
   const [originShield, setOriginShield] = useState(false);
   const [swrEnabled, setSwrEnabled] = useState(false);
@@ -26,6 +29,7 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
   const [originHits, setOriginHits] = useState(0);
   const [edgeHits, setEdgeHits] = useState(0);
   const [lastAvgLatency, setLastAvgLatency] = useState(12);
+  const [hadBurstMiss, setHadBurstMiss] = useState(false);
   const [statusText, setStatusText] = useState(
     'All 3 global PoPs are warm. Send regional traffic or purge cache to observe origin impact.'
   );
@@ -34,6 +38,8 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
     if (!cdnEnabled) {
       setOriginHits((h) => h + 3);
       setLastAvgLatency(100);
+      setHadBurstMiss(true);
+      completeExperiment(lesson.slug, 'exp-cdn-1');
       setStatusText('CDN DISABLED: All 3 global users hit US-East Origin directly (~100ms avg RTT).');
       return;
     }
@@ -51,7 +57,6 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
       if (edge.cached && edge.stale && swrEnabled) {
         hits += 1;
         latSum += edge.edgeRttMs;
-        // Background refresh
         return { ...edge, stale: false };
       }
       misses += 1;
@@ -64,16 +69,25 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
     setEdgeHits((h) => h + hits);
     setOriginHits((h) => h + newOriginHits);
     setLastAvgLatency(Math.round(latSum / 3));
+    setHadBurstMiss(misses > 0);
 
     if (misses === 0 && swrEnabled) {
+      if (originShield) completeExperiment(lesson.slug, 'exp-cdn-3');
       setStatusText('SWR served cached bytes in ~12ms while revalidating asynchronously.');
     } else if (misses > 0) {
-      setStatusText(
-        originShield
-          ? `THUNDERING HERD SHIELDED: ${misses} PoPs missed, collapsed by Origin Shield into 1 Origin fetch!`
-          : `THUNDERING HERD: ${misses} PoPs missed simultaneously and sent ${misses} requests to Origin!`
-      );
+      if (originShield) {
+        completeExperiment(lesson.slug, 'exp-cdn-3');
+        setStatusText(
+          `THUNDERING HERD SHIELDED: ${misses} PoPs missed, collapsed by Origin Shield into 1 Origin fetch!`
+        );
+      } else {
+        completeExperiment(lesson.slug, 'exp-cdn-2');
+        setStatusText(
+          `THUNDERING HERD: ${misses} PoPs missed simultaneously and sent ${misses} requests to Origin!`
+        );
+      }
     } else {
+      completeExperiment(lesson.slug, 'exp-cdn-1');
       setStatusText('100% Edge Cache Hit across NYC, London, and Tokyo (~12ms avg latency).');
     }
   };
@@ -116,6 +130,7 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
         setOriginHits(0);
         setEdgeHits(0);
         setLastAvgLatency(12);
+        setHadBurstMiss(false);
       }}
       statusText={statusText}
       telemetry={[
@@ -125,7 +140,7 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
         { label: 'Edge Hits', value: String(edgeHits) },
       ]}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <button
             type="button"
@@ -174,11 +189,93 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
           </button>
         </div>
 
+        <TopologyCanvas
+          height={200}
+          viewBoxHeight={200}
+          ariaLabel="CDN global edge PoPs and Origin Shield topology"
+          nodes={[
+            {
+              id: 'nyc',
+              x: 110,
+              y: 40,
+              label: 'NYC Edge PoP',
+              sublabel: cdnEnabled ? `${edges[0].edgeRttMs}ms` : 'Bypassed',
+              status: !cdnEnabled ? 'offline' : edges[0].cached ? 'healthy' : 'warn',
+            },
+            {
+              id: 'lon',
+              x: 110,
+              y: 100,
+              label: 'London Edge PoP',
+              sublabel: cdnEnabled ? `${edges[1].edgeRttMs}ms` : 'Bypassed',
+              status: !cdnEnabled ? 'offline' : edges[1].cached ? 'healthy' : 'warn',
+            },
+            {
+              id: 'tok',
+              x: 110,
+              y: 160,
+              label: 'Tokyo Edge PoP',
+              sublabel: cdnEnabled ? `${edges[2].edgeRttMs}ms` : 'Bypassed',
+              status: !cdnEnabled ? 'offline' : edges[2].cached ? 'healthy' : 'warn',
+            },
+            {
+              id: 'shield',
+              x: 395,
+              y: 100,
+              label: originShield ? 'Origin Shield (L2)' : 'Direct Path',
+              sublabel: originShield ? 'Coalesces Misses' : 'No Shield',
+              status: originShield && cdnEnabled ? 'healthy' : 'accent',
+            },
+            {
+              id: 'origin',
+              x: 650,
+              y: 100,
+              label: 'US-East Origin',
+              sublabel: `${originHits} origin hits`,
+              status: !cdnEnabled || (!originShield && hadBurstMiss) ? 'warn' : 'healthy',
+            },
+          ]}
+          edges={[
+            {
+              from: 'nyc',
+              to: originShield && cdnEnabled ? 'shield' : 'origin',
+              active: !cdnEnabled || hadBurstMiss,
+              dashed: cdnEnabled && !hadBurstMiss,
+              tone: !cdnEnabled ? 'warn' : 'normal',
+            },
+            {
+              from: 'lon',
+              to: originShield && cdnEnabled ? 'shield' : 'origin',
+              active: !cdnEnabled || hadBurstMiss,
+              dashed: cdnEnabled && !hadBurstMiss,
+              tone: !cdnEnabled ? 'warn' : 'normal',
+            },
+            {
+              from: 'tok',
+              to: originShield && cdnEnabled ? 'shield' : 'origin',
+              active: !cdnEnabled || hadBurstMiss,
+              dashed: cdnEnabled && !hadBurstMiss,
+              tone: !cdnEnabled ? 'warn' : 'normal',
+            },
+            ...(originShield && cdnEnabled
+              ? [
+                  {
+                    from: 'shield',
+                    to: 'origin',
+                    label: '1 Coalesced Fetch',
+                    active: hadBurstMiss,
+                    tone: 'success' as const,
+                  },
+                ]
+              : []),
+          ]}
+        />
+
         <div className="grid gap-3 sm:grid-cols-3">
           {edges.map((edge) => (
             <div
               key={edge.id}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold">
@@ -196,12 +293,26 @@ export const CdnEdgeLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
                       : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                   }`}
                 >
-                  {!cdnEnabled ? 'BYPASSED' : edge.stale ? 'STALE (SWR)' : edge.cached ? 'WARM' : 'COLD MISS'}
+                  {!cdnEnabled
+                    ? 'BYPASSED'
+                    : edge.stale
+                    ? 'STALE (SWR)'
+                    : edge.cached
+                    ? 'WARM'
+                    : 'COLD MISS'}
                 </span>
               </div>
-              <div className="mt-3 flex justify-between text-xs text-[var(--text-secondary)]">
-                <span>Edge RTT: <strong className="font-mono text-[var(--text-primary)]">{edge.edgeRttMs}ms</strong></span>
-                <span>Origin RTT: <strong className="font-mono text-[var(--text-primary)]">{edge.originRttMs}ms</strong></span>
+              <div className="mt-2 flex justify-between text-xs text-[var(--text-secondary)]">
+                <span>
+                  Edge RTT:{' '}
+                  <strong className="font-mono text-[var(--text-primary)]">{edge.edgeRttMs}ms</strong>
+                </span>
+                <span>
+                  Origin RTT:{' '}
+                  <strong className="font-mono text-[var(--text-primary)]">
+                    {edge.originRttMs}ms
+                  </strong>
+                </span>
               </div>
             </div>
           ))}

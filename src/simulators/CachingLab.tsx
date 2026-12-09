@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Database, ShieldAlert, Zap } from 'lucide-react';
 
@@ -16,6 +17,7 @@ interface CacheEntry {
 const CAPACITY = 4;
 
 export const CachingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [policy, setPolicy] = useState<EvictionPolicy>('LRU');
   const [writeStrategy, setWriteStrategy] = useState<WriteStrategy>('cache-aside');
   const [singleflight, setSingleflight] = useState(true);
@@ -118,6 +120,7 @@ export const CachingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
     setEntries(cur);
     setMisses((m) => m + 4);
     setDbQueries((d) => d + 4);
+    completeExperiment(lesson.slug, 'exp-cache-1');
     setStatusText(
       `Ran 4 one-off scan keys under ${policy}. Evicted: [${evicted.join(', ')}].`
     );
@@ -133,6 +136,7 @@ export const CachingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
       { key: 'hot:home', freq: 10, dirty: false, lastUsed: tick + 1 },
     ]);
     setTick((t) => t + 1);
+    completeExperiment(lesson.slug, 'exp-cache-3');
     setStatusText(
       singleflight
         ? 'STAMPEDE PREVENTED: 10 concurrent misses for hot:home coalesced by Singleflight into 1 DB query!'
@@ -143,6 +147,7 @@ export const CachingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
   const simulateCrash = () => {
     const lostDirty = entries.filter((e) => e.dirty).map((e) => e.key);
     setEntries([]);
+    if (lostDirty.length > 0) completeExperiment(lesson.slug, 'exp-cache-2');
     setStatusText(
       lostDirty.length > 0
         ? `CACHE CRASHED! Lost un-flushed Write-Back dirty keys: [${lostDirty.join(', ')}]!`

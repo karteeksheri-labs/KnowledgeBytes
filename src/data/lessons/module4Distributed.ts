@@ -188,6 +188,24 @@ export const module4Lessons: ConceptLesson[] = [
         },
       },
     ],
+    codeBlueprint: {
+      title: 'Raft RequestVote & Log Freshness Guard',
+      language: 'go',
+      caption: 'A voter only grants its vote if the candidate’s term is current AND its log is at least as up-to-date as the voter’s own log.',
+      code: `type RequestVoteArgs struct {
+    Term         uint64
+    CandidateID  string
+    LastLogIndex uint64
+    LastLogTerm  uint64
+}
+
+func isLogAtLeastAsUpToDate(cLastTerm, cLastIdx, myLastTerm, myLastIdx uint64) bool {
+    if cLastTerm != myLastTerm {
+        return cLastTerm > myLastTerm
+    }
+    return cLastIdx >= myLastIdx
+}`,
+    },
     tradeOffs: [
       {
         approach: 'Odd-Sized Raft Cluster (3 or 5 nodes)',
@@ -314,6 +332,22 @@ export const module4Lessons: ConceptLesson[] = [
         },
       },
     ],
+    codeBlueprint: {
+      title: 'Idempotent Consumer With SQL Deduplication',
+      language: 'sql',
+      caption: 'Guarantees exact-once business side-effects over At-Least-Once Kafka/SQS delivery inside one local ACID transaction.',
+      code: `BEGIN;
+  INSERT INTO processed_events (event_id, processed_at)
+  VALUES (:event_id, NOW())
+  ON CONFLICT (event_id) DO NOTHING;
+
+  -- Only apply ledger mutation if event_id was newly inserted
+  UPDATE accounts SET balance = balance + :amount
+  WHERE id = :account_id AND EXISTS (
+    SELECT 1 FROM processed_events WHERE event_id = :event_id AND xmax = 0
+  );
+COMMIT;`,
+    },
     tradeOffs: [
       {
         approach: 'Work Queue (SQS / RabbitMQ)',

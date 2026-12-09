@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import {
   createInitialLsmState,
@@ -46,6 +47,7 @@ function getTreeDepth(node: BTreeNode): number {
 }
 
 export const StorageEngineLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [btree, setBtree] = useState<BTreeNode>(INITIAL_BTREE);
   const [lsm, setLsm] = useState<LsmState>(() => createInitialLsmState(4));
   const [nextKeyInput, setNextKeyInput] = useState<string>('35');
@@ -55,9 +57,14 @@ export const StorageEngineLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }
   );
 
   const insertKey = (keyVal: number) => {
-    setBtree((prev) => insertIntoBTree(prev, keyVal, 3));
-    setLsm((prev) => insertIntoLsm(prev, keyVal));
+    const nextB = insertIntoBTree(btree, keyVal, 3);
+    const nextL = insertIntoLsm(lsm, keyVal);
+    setBtree(nextB);
+    setLsm(nextL);
     setTotalInserts((c) => c + 1);
+    if (getTreeDepth(nextB) > 1) completeExperiment(lesson.slug, 'exp-se-1');
+    if (nextL.compactions > 0) completeExperiment(lesson.slug, 'exp-se-2');
+    if (totalInserts >= 8) completeExperiment(lesson.slug, 'exp-se-3');
     setStatusText(`Inserted key ${keyVal} into both B-Tree and LSM-Tree.`);
   };
 
@@ -74,6 +81,9 @@ export const StorageEngineLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }
     setBtree(b);
     setLsm(l);
     setTotalInserts((c) => c + count);
+    if (getTreeDepth(b) > 1) completeExperiment(lesson.slug, 'exp-se-1');
+    if (l.compactions > 0) completeExperiment(lesson.slug, 'exp-se-2');
+    if (totalInserts + count >= 8) completeExperiment(lesson.slug, 'exp-se-3');
     setStatusText(`Batch inserted [${keys.join(', ')}]. Notice B-Tree splits vs. LSM SSTable flushes.`);
   };
 

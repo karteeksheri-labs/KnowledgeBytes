@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { Play, RotateCcw, ShieldAlert } from 'lucide-react';
 
@@ -12,6 +13,7 @@ interface ServiceNode {
 }
 
 export const Saga2pcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [protocol, setProtocol] = useState<Protocol>('saga');
   const [inventoryShouldFail, setInventoryShouldFail] = useState(true);
   const [coordinatorCrashed, setCoordinatorCrashed] = useState(false);
@@ -62,6 +64,7 @@ export const Saga2pcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
 
     // SAGA Orchestrator
     if (inventoryShouldFail) {
+      completeExperiment(lesson.slug, 'exp-saga-2');
       setServices([
         { name: '1. Order DB', status: 'compensated' },
         { name: '2. Payment API', status: 'compensated' },
@@ -72,6 +75,7 @@ export const Saga2pcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
         'SAGA ROLLBACK: Order & Payment committed locally → Inventory FAILED → Orchestrator ran Refund Payment & Cancel Order!'
       );
     } else {
+      completeExperiment(lesson.slug, 'exp-saga-3');
       setServices([
         { name: '1. Order DB', status: 'committed' },
         { name: '2. Payment API', status: 'committed' },
@@ -85,6 +89,7 @@ export const Saga2pcLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
   const crash2pcCoordinator = () => {
     setProtocol('2pc');
     setCoordinatorCrashed(true);
+    completeExperiment(lesson.slug, 'exp-saga-1');
     setServices([
       { name: '1. Order DB', status: 'locked' },
       { name: '2. Payment API', status: 'locked' },

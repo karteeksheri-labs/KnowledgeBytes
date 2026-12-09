@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
 import { ArrowRight, Link2, MousePointerClick } from 'lucide-react';
 
@@ -17,6 +19,7 @@ function encodeBase62(num: number): string {
 }
 
 export const UrlShortenerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [longUrl, setLongUrl] = useState('https://engineering.kb.dev/articles/raft-consensus-deep-dive');
   const [redirectCode, setRedirectCode] = useState<'301' | '302'>('302');
   const [redisEnabled, setRedisEnabled] = useState(true);
@@ -38,6 +41,7 @@ export const UrlShortenerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
     setShortCode(code);
     setCacheWarm(redisEnabled);
     setBrowserCached301(false);
+    completeExperiment(lesson.slug, 'exp-url-1');
     setStatusText(
       `WRITE PATH: Snowflake/Counter #${nextId} → Base62 "${code}" → Saved to DB & ${
         redisEnabled ? 'warmed Redis cache' : 'skipped cache'
@@ -72,7 +76,11 @@ export const UrlShortenerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
     setDbReads((d) => d + dbHits);
     setLastLatency(lat);
 
+    if (redisEnabled && dbHits === 0 && clicks >= 1) {
+      completeExperiment(lesson.slug, 'exp-url-3');
+    }
     if (redirectCode === '301' && clicks > 1) {
+      completeExperiment(lesson.slug, 'exp-url-2');
       setStatusText(
         `HTTP 301 RESULT: Sent ${clicks} clicks, but browser cached 301 after click #1 → Analytics only saw ${tracked}!`
       );
@@ -163,6 +171,49 @@ export const UrlShortenerLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson })
             Redis Read Cache: {redisEnabled ? 'ENABLED' : 'BYPASSED'}
           </button>
         </div>
+
+        <TopologyCanvas
+          height={165}
+          viewBoxHeight={165}
+          ariaLabel="URL Shortener write and read path topology"
+          nodes={[
+            { id: 'client', x: 95, y: 82, label: 'Browser', sublabel: `GET /${shortCode}`, status: 'accent' },
+            {
+              id: 'redis',
+              x: 310,
+              y: 42,
+              label: 'Redis Read Cache',
+              sublabel: redisEnabled ? (cacheWarm ? 'HIT 1.8ms' : 'COLD MISS') : 'BYPASSED',
+              status: redisEnabled && cacheWarm ? 'healthy' : 'warn',
+            },
+            { id: 'db', x: 525, y: 42, label: 'KV Store (Base62)', sublabel: `#${counter}`, status: 'healthy' },
+            {
+              id: 'kafka',
+              x: 525,
+              y: 125,
+              label: 'Kafka Analytics',
+              sublabel: `${analyticsCount} events`,
+              status: 'accent',
+            },
+          ]}
+          edges={[
+            { from: 'client', to: 'redis', active: redisEnabled, dashed: !redisEnabled, tone: 'success' },
+            {
+              from: 'redis',
+              to: 'db',
+              active: !redisEnabled || !cacheWarm,
+              dashed: redisEnabled && cacheWarm,
+              label: 'Miss',
+            },
+            {
+              from: 'client',
+              to: 'kafka',
+              active: analyticsCount > 0,
+              label: `Async ${redirectCode}`,
+              tone: 'normal',
+            },
+          ]}
+        />
 
         {/* Visual Pipeline */}
         <div className="grid gap-2.5 sm:grid-cols-4 text-xs">

@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { LabShell } from '@/components/lab/LabShell';
+import { TopologyCanvas } from '@/components/lab/TopologyCanvas';
+import { useLearning } from '@/context/LearningContext';
 import type { ConceptLesson } from '@/types/course';
-import { Globe, ShieldAlert, Zap } from 'lucide-react';
+import { ShieldAlert, Zap } from 'lucide-react';
 
 type RoutingMode = 'geodns' | 'anycast';
 
 export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {
+  const { completeExperiment } = useLearning();
   const [mode, setMode] = useState<RoutingMode>('geodns');
   const [ttl, setTtl] = useState(60);
   const [cacheRemaining, setCacheRemaining] = useState(0);
@@ -14,7 +17,9 @@ export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
   const [lastLatency, setLastLatency] = useState(0);
   const [lookups, setLookups] = useState(0);
   const [cacheHits, setCacheHits] = useState(0);
-  const [statusText, setStatusText] = useState('DNS cache is cold. Click "Resolve api.kb.dev" to trace the lookup.');
+  const [statusText, setStatusText] = useState(
+    'DNS cache is cold. Click "Resolve api.kb.dev" to trace the lookup.'
+  );
 
   useEffect(() => {
     if (cacheRemaining <= 0) return;
@@ -32,8 +37,11 @@ export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
       const target = euDown ? 'US-East PoP (BGP Rerouted)' : 'EU-West PoP (Nearest Anycast)';
       const lat = euDown ? 68 : 11;
       setLastLatency(lat);
+      if (euDown) completeExperiment(lesson.slug, 'exp-dns-3');
       setStatusText(
-        `Anycast IP 198.51.100.1 routed via BGP to ${target} in ${lat}ms${euDown ? ' — instant BGP failover!' : '.'}`
+        `Anycast IP 198.51.100.1 routed via BGP to ${target} in ${lat}ms${
+          euDown ? ' — instant BGP failover!' : '.'
+        }`
       );
       return;
     }
@@ -42,7 +50,9 @@ export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
       setCacheHits((h) => h + 1);
       setActiveHop(1);
       setLastLatency(2);
+      completeExperiment(lesson.slug, 'exp-dns-2');
       if (euDown) {
+        completeExperiment(lesson.slug, 'exp-dns-3');
         setStatusText(
           `CACHE HIT (${cacheRemaining}s TTL left): Client received stale EU-West IP 203.0.113.5 and TIMED OUT because EU-West is down!`
         );
@@ -60,20 +70,14 @@ export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
       setActiveHop(4);
       setCacheRemaining(ttl);
       setLastLatency(euDown ? 92 : 48);
+      completeExperiment(lesson.slug, 'exp-dns-1');
       setStatusText(
         euDown
-          ? `Cold DNS Lookup (48ms): Health-checked Authoritative NS avoided dead EU-West and returned US-East IP.`
+          ? 'Cold DNS Lookup (48ms): Health-checked Authoritative NS avoided dead EU-West and returned US-East IP.'
           : `Cold DNS Lookup (48ms): Root → .dev TLD → Authoritative NS returned EU-West IP (cached for ${ttl}s).`
       );
     }, 540);
   };
-
-  const hops = [
-    { id: 1, title: 'Recursive Resolver', sub: 'ISP / 1.1.1.1 Cache' },
-    { id: 2, title: 'Root Nameserver (.)', sub: 'Points to .dev TLD' },
-    { id: 3, title: '.dev TLD Server', sub: 'Points to kb.dev NS' },
-    { id: 4, title: 'Authoritative NS', sub: 'Returns A Record IP' },
-  ];
 
   return (
     <LabShell
@@ -101,9 +105,16 @@ export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
       }}
       statusText={statusText}
       telemetry={[
-        { label: 'Last Resolution', value: `${lastLatency} ms`, tone: euDown && mode === 'geodns' && cacheRemaining > 0 ? 'bad' : 'good' },
+        {
+          label: 'Last Resolution',
+          value: `${lastLatency} ms`,
+          tone: euDown && mode === 'geodns' && cacheRemaining > 0 ? 'bad' : 'good',
+        },
         { label: 'TTL Remaining', value: mode === 'anycast' ? 'BGP Live' : `${cacheRemaining}s` },
-        { label: 'Cache Hit Ratio', value: lookups > 0 ? `${Math.round((cacheHits / lookups) * 100)}%` : '0%' },
+        {
+          label: 'Cache Hit Ratio',
+          value: lookups > 0 ? `${Math.round((cacheHits / lookups) * 100)}%` : '0%',
+        },
         { label: 'EU-West Origin', value: euDown ? 'OFFLINE' : 'HEALTHY', tone: euDown ? 'bad' : 'good' },
       ]}
     >
@@ -160,58 +171,132 @@ export const DnsRoutingLab: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) =
         </div>
 
         {mode === 'geodns' ? (
-          <div className="grid gap-3 sm:grid-cols-4">
-            {hops.map((hop) => {
-              const hit = activeHop >= hop.id;
-              return (
-                <div
-                  key={hop.id}
-                  className={`rounded-xl border p-3.5 transition-all ${
-                    hit
-                      ? 'border-blue-500 bg-blue-500/10 shadow-xs'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-75'
-                  }`}
-                >
-                  <div className="font-mono text-[10px] font-bold text-[var(--accent-primary)]">
-                    HOP {hop.id}
-                  </div>
-                  <div className="mt-1 text-xs font-bold text-[var(--text-primary)]">{hop.title}</div>
-                  <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{hop.sub}</div>
-                </div>
-              );
-            })}
-          </div>
+          <TopologyCanvas
+            height={190}
+            viewBoxHeight={190}
+            ariaLabel="Hierarchical DNS resolution diagram"
+            nodes={[
+              {
+                id: 'stub',
+                x: 80,
+                y: 110,
+                label: 'Browser Client',
+                sublabel: 'api.kb.dev',
+                status: 'accent',
+              },
+              {
+                id: 'resolver',
+                x: 260,
+                y: 110,
+                label: 'Recursive Resolver',
+                sublabel: cacheRemaining > 0 ? `Cached (${cacheRemaining}s)` : 'Cache Cold',
+                status: activeHop >= 1 ? 'healthy' : 'accent',
+              },
+              {
+                id: 'root',
+                x: 470,
+                y: 42,
+                label: 'Root NS (.)',
+                sublabel: '→ .dev TLD',
+                status: activeHop >= 2 ? 'healthy' : 'accent',
+              },
+              {
+                id: 'tld',
+                x: 650,
+                y: 42,
+                label: '.dev TLD Server',
+                sublabel: '→ kb.dev NS',
+                status: activeHop >= 3 ? 'healthy' : 'accent',
+              },
+              {
+                id: 'auth',
+                x: 560,
+                y: 148,
+                label: 'Authoritative NS',
+                sublabel: euDown ? 'IP: US-East' : 'IP: EU-West',
+                status: activeHop >= 4 ? 'healthy' : 'accent',
+              },
+            ]}
+            edges={[
+              {
+                from: 'stub',
+                to: 'resolver',
+                label: '1. Query',
+                active: activeHop >= 1,
+                bidirectional: true,
+              },
+              {
+                from: 'resolver',
+                to: 'root',
+                label: '2. Root',
+                active: activeHop >= 2,
+              },
+              {
+                from: 'root',
+                to: 'tld',
+                label: '3. TLD',
+                active: activeHop >= 3,
+              },
+              {
+                from: 'tld',
+                to: 'auth',
+                label: '4. Auth IP',
+                active: activeHop >= 4,
+                tone: 'success',
+              },
+            ]}
+          />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div
-              className={`rounded-xl border p-4 ${
-                euDown
-                  ? 'border-rose-500/50 bg-rose-500/10 opacity-60'
-                  : 'border-emerald-500/50 bg-emerald-500/10'
-              }`}
-            >
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <Globe className="h-4 w-4" />
-                EU-West Edge PoP · IP 198.51.100.1
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                {euDown
-                  ? 'BGP Route Withdrawn — routers automatically stop sending packets here.'
-                  : 'Announcing Anycast prefix via BGP (11ms RTT for EU users).'}
-              </p>
-            </div>
-            <div className="rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <Globe className="h-4 w-4" />
-                US-East Edge PoP · IP 198.51.100.1 (Same IP!)
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                {euDown
-                  ? 'Absorbing rerouted EU packets seamlessly without waiting for DNS TTL expiry.'
-                  : 'Serving North America traffic directly.'}
-              </p>
-            </div>
-          </div>
+          <TopologyCanvas
+            height={190}
+            viewBoxHeight={190}
+            ariaLabel="BGP Anycast global routing topology"
+            nodes={[
+              {
+                id: 'eu-user',
+                x: 110,
+                y: 95,
+                label: 'Tokyo / EU User',
+                sublabel: '198.51.100.1',
+                status: 'accent',
+              },
+              {
+                id: 'eu-pop',
+                x: 420,
+                y: 50,
+                label: 'EU-West Edge PoP',
+                sublabel: euDown ? 'BGP Withdrawn' : '198.51.100.1 (11ms)',
+                status: euDown ? 'offline' : 'healthy',
+              },
+              {
+                id: 'us-pop',
+                x: 420,
+                y: 145,
+                label: 'US-East Edge PoP',
+                sublabel: '198.51.100.1 (68ms)',
+                status: 'healthy',
+                badge: euDown ? 'FAILOVER' : undefined,
+              },
+            ]}
+            edges={[
+              {
+                from: 'eu-user',
+                to: 'eu-pop',
+                label: euDown ? 'Route Withdrawn' : 'Shortest BGP Path',
+                active: !euDown,
+                dashed: euDown,
+                tone: euDown ? 'error' : 'success',
+              },
+              {
+                from: 'eu-user',
+                to: 'us-pop',
+                label: euDown ? 'Instant BGP Reroute' : 'Backup BGP',
+                active: euDown,
+                dashed: !euDown,
+                tone: euDown ? 'success' : 'normal',
+              },
+            ]}
+          />
         )}
       </div>
     </LabShell>

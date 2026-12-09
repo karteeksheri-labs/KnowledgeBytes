@@ -62,6 +62,23 @@ export const module5Lessons: ConceptLesson[] = [
         },
       },
     ],
+    codeBlueprint: {
+      title: 'Collision-Free Base62 Short Code Encoder',
+      language: 'typescript',
+      caption: 'Converts a monotonically allocated distributed counter or Snowflake ID into a 7-character URL-safe slug.',
+      code: `const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+export function encodeBase62(id: bigint): string {
+  if (id === 0n) return "0000000";
+  let n = id;
+  let slug = "";
+  while (n > 0n) {
+    slug = ALPHABET[Number(n % 62n)] + slug;
+    n /= 62n;
+  }
+  return slug.padStart(7, "0");
+}`,
+    },
     tradeOffs: [
       {
         approach: 'Range-Based Distributed Counter + Base62',
