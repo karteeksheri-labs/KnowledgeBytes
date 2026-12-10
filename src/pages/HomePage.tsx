@@ -17,6 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ALL_TRACKS, getTrackBySlug, upcomingTracks } from '@/data/tracksRegistry';
+import { ClusterPreview } from '@/components/hpc/ClusterPreview';
 import { useLearning } from '@/context/LearningContext';
 
 const HERO_ARRAY = [4, 9, 14, 19, 23, 28, 35, 42, 51, 64, 77, 88];
@@ -43,14 +44,14 @@ const LEARNING_PILLARS = [
   {
     icon: Repeat,
     title: '4. SM-2 Spaced Repetition',
-    desc: 'Built-in Ebbinghaus memory decay tracking surfaces fading concepts right before you forget them, across all 3 courses interleaved.',
+    desc: 'Built-in Ebbinghaus memory decay tracking surfaces fading concepts right before you forget them, across the course catalog.',
     tone: 'text-emerald-500',
   },
 ];
 
 export const HomePage: React.FC = () => {
   const { progress, currentStreakDays, todayActions, dailyGoal, dueCardSlugs } = useLearning();
-  const [heroTab, setHeroTab] = useState<'dsa' | 'sd' | 'hw'>('dsa');
+  const [heroTab, setHeroTab] = useState<'dsa' | 'sd' | 'hw' | 'hpc'>('dsa');
   const [heroTarget, setHeroTarget] = useState<number>(64);
   const [heroDemoMode, setHeroDemoMode] = useState<'CP' | 'AP'>('CP');
   const [heroCut, setHeroCut] = useState(false);
@@ -109,7 +110,7 @@ export const HomePage: React.FC = () => {
 
             <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
               Master <strong>Data Structures &amp; Algorithms</strong> from absolute zero,{' '}
-              <strong>System Design</strong> at scale, and <strong>3D Computer Hardware</strong>{' '}
+              <strong>System Design</strong> at scale, <strong>3D Computer Hardware</strong>, and <strong>High Performance Computing</strong>{' '}
               through everyday analogies, live step-by-step visualizers, and spaced repetition.
             </p>
 
@@ -136,6 +137,9 @@ export const HomePage: React.FC = () => {
                 <Box className="h-4 w-4" />
                 3D Hardware
               </Link>
+              <Link to="/courses/high-performance-computing" className="inline-flex items-center gap-2 rounded-xl border border-cyan-700/35 bg-cyan-600/10 px-4 py-3 text-sm font-bold text-cyan-800 dark:text-cyan-300 hover:border-cyan-600">
+                <Cpu className="h-4 w-4" /> HPC
+              </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-1 text-xs text-[var(--text-muted)]">
@@ -154,7 +158,7 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Live 3-Domain Interactive Hero Studio */}
+          {/* Live Multi-Domain Interactive Hero Studio */}
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-2.5">
               <div className="flex items-center gap-2">
@@ -167,6 +171,7 @@ export const HomePage: React.FC = () => {
                     { id: 'dsa', label: 'DSA Race' },
                     { id: 'sd', label: 'CAP Lab' },
                     { id: 'hw', label: 'CPU Pipeline' },
+                    { id: 'hpc', label: 'HPC Cluster' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -185,6 +190,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
+            {heroTab === 'hpc' && <div className="bg-lab-grid p-5"><ClusterPreview /></div>}
             {heroTab === 'dsa' && (
               <div className="bg-lab-grid p-5 space-y-4">
                 <div className="flex items-center justify-between text-xs">
@@ -404,7 +410,7 @@ export const HomePage: React.FC = () => {
               <div className="mt-1 text-sm font-bold text-[var(--text-primary)]">
                 {dueCardSlugs.length > 0
                   ? `${dueCardSlugs.length} card(s) ready to lock in`
-                  : 'Practice all 58 concept flashcards'}
+                  : `Practice all ${totalCount} concept flashcards`}
               </div>
               <div className="text-xs text-[var(--text-muted)]">Beat the Ebbinghaus forgetting curve</div>
             </div>
@@ -425,7 +431,7 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2">
             {ALL_TRACKS.map((track) => {
               const done = track.lessons.filter((l) =>
                 progress.completedLessons.includes(l.slug)

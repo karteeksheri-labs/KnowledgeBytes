@@ -387,6 +387,17 @@ export const LessonPage: React.FC = () => {
             {/* 3. Flagship Functional Interactive Simulator */}
             <div id="interactive-lab">
               <SimulatorRenderer lesson={lesson} />
+              {lesson.glossary && (
+                <details className="mb-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <summary className="cursor-pointer text-sm font-bold">Terminology in this lab</summary>
+                  <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {Object.entries(lesson.glossary).map(([term, definition]) => <div key={term}>
+                      <dt className="text-xs font-bold text-cyan-700 dark:text-cyan-300">{term}</dt>
+                      <dd className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{definition}</dd>
+                    </div>)}
+                  </dl>
+                </details>
+              )}
             </div>
 
             {isBeginnerMode && (

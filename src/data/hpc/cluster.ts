@@ -1,0 +1,63 @@
+import { lesson } from './lesson';
+
+export const clusterLessons = [
+  lesson('hpc-foundations', 1, 'Foundational', {
+    id: 'hpc-cluster', title: 'Inside a compute cluster', subtitle: 'Trace a calculation from a login node to cores, memory, and the network fabric.',
+    intuition: 'Imagine four workshops. People at one bench can reach the same tools. Passing a part to another workshop takes a delivery.',
+    model: 'A cluster links independent computers. Cores within one compute node can share an address space. A program spanning nodes must arrange to move data between them.',
+    terms: {
+      HPC: 'High performance computing uses parallel computation and efficient data movement to solve demanding problems.',
+      MIMD: 'Multiple instruction, multiple data. Independent processors can execute different instructions on different data.',
+      Cluster: 'Independent computers connected to run coordinated workloads.',
+      'Login node': 'The front end where users prepare files and submit jobs.',
+      'Compute node': 'A server allocated to run the computational part of a job.',
+      Socket: 'A physical CPU package position within a node.',
+      Core: 'A processing engine within a CPU that can execute an instruction stream.',
+      Interconnect: 'The network fabric that transports messages between nodes.',
+      Accelerator: 'A specialized processor, such as a GPU, used for suitable parts of a workload.',
+    },
+    takeaways: ['Count nodes, sockets and cores separately when describing an allocation.', 'Two nodes can offer more aggregate memory, but a thread cannot ordinarily dereference a pointer on another node.'],
+    deepDive: ['Where does the data live?', 'A thread on a shared-memory node can load a value another thread wrote, subject to synchronization. Across a conventional cluster, each process owns its memory. Exchanging a boundary value involves a message carried by the network interface and switches.', 'Two four-core nodes and one eight-core node both offer eight cores. A tightly coupled task may run differently on those allocations because its communication takes a different path. An ensemble of independent tasks can avoid that traffic.'],
+    prediction: ['A second node joins the job. What grows immediately?', ['Memory visible to one ordinary pointer', 'Aggregate compute capacity', 'Clock frequency'], 1, 'The allocation gains cores and memory capacity. Software still has to distribute its work and data.'],
+    approaches: [['One large node', 'Direct shared-memory access', 'Finite local capacity', 'Tightly coupled threads'], ['Multiple nodes', 'More aggregate cores and RAM', 'Explicit communication', 'Large partitionable domains']],
+    cases: [['Weather forecasting', 'Grid ownership', 'Each process owns a region of atmosphere and sends boundary values to its neighbors.'], ['Astronomy', 'Independent exposures', 'Different nodes can calibrate different telescope images before combining their catalogs.']],
+    questions: [
+      ['Which resource connects the memory spaces of different servers through messages?', 'Interconnect', 'CPU register', 'Vector lane', 'The interconnect carries packets between nodes.'],
+      ['Where should a long simulation run?', 'Allocated compute nodes', 'The login shell by default', 'The network switch', 'Compute nodes supply the reserved resources for a long-running job.'],
+      ['Four nodes each have two sockets with eight cores per socket. How many cores are there?', '64', '16', '32', 'Multiply nodes × sockets per node × cores per socket.'],
+    ],
+  }),
+  lesson('hpc-foundations', 2, 'Foundational', {
+    id: 'hpc-queue', title: 'From batch queue to running job', subtitle: 'Read a resource request and watch a scheduler place it into a reservation timeline.',
+    intuition: 'Booking four adjacent seats can mean waiting for a whole row even when two seats are empty.',
+    model: 'A scheduler matches resource requests and time limits to the cluster calendar. Time to solution includes both queue residence and execution.',
+    terms: { 'Batch job': 'A submitted unit of work that the scheduler can run unattended.', Slurm: 'A workload manager that allocates cluster resources and launches job steps.', Partition: 'A named group of nodes with scheduling policies.', Allocation: 'Resources granted to a job for a bounded time.', Walltime: 'Elapsed real time. A job time limit caps how long its allocation can run.', Backfill: 'Running a lower-priority job in a gap when it will finish without delaying a reservation.' },
+    takeaways: ['An allocation specifies resources. A job step launches tasks inside it.', 'A larger request can spend longer pending even when the application runtime is unchanged.'],
+    deepDive: ['Read a batch script', 'In Slurm, sbatch submits a script, squeue shows queued and running work, and srun launches a step. Node count, tasks per node and CPUs per task describe different layers of the parallel program.', 'The lab gives one incoming job three minutes of work. Two of four nodes are reserved until minute four. A request for all four starts at minute four and finishes at minute seven. Production schedulers also account for priority, policy and backfill.'],
+    prediction: ['Two nodes are free. A job requests all four. What happens?', ['The job starts on two automatically', 'It loses its place', 'It waits for a matching allocation'], 2, 'A fixed-size request must fit before the scheduler grants it.'],
+    approaches: [['Batch allocation', 'Repeatable scripted execution', 'Queue delay varies', 'Long production runs'], ['Interactive allocation', 'Immediate feedback once granted', 'Resources accrue while idle', 'Debugging a small job']],
+    cases: [['Parameter sweeps', 'Job arrays', 'Run many independent parameter sets as array tasks under a shared submission.'], ['Model development', 'Interactive debugging', 'Reserve a small allocation to check launch settings before requesting a larger run.']],
+    code: { title: 'Request eight MPI tasks across two nodes', language: 'bash', caption: 'Each node launches four tasks. The executable must already be built for the cluster.', code: '#!/bin/bash\n#SBATCH --nodes=2\n#SBATCH --ntasks-per-node=4\n#SBATCH --time=00:10:00\nsrun ./solver' },
+    questions: [
+      ['Which quantity includes waiting for resources?', 'Turnaround time', 'CPU clock period', 'Kernel execution time', 'Turnaround includes both queue time and running time.'],
+      ['What does srun do inside this allocation?', 'Launches a job step', 'Compiles the solver', 'Extends the walltime limit', 'srun starts the requested tasks using the granted resources.'],
+      ['When can a shorter job backfill?', 'When it fits without delaying reserved work', 'Whenever it requests more nodes', 'Only after all running work finishes', 'Backfill uses gaps in the resource calendar.'],
+    ],
+  }),
+  lesson('hpc-foundations', 3, 'Foundational', {
+    id: 'hpc-scaling', title: 'Speedup, efficiency & scaling', subtitle: 'Stretch a fixed job across more workers and find the time that refuses to shrink.',
+    intuition: 'More cooks can chop vegetables together. The same pot still needs time to boil.',
+    model: 'For a fixed workload with serial fraction s and P workers, ideal runtime is T₁ × [s + (1 − s)/P]. Amdahl’s law makes the serial fraction an upper bound on speedup.',
+    terms: { 'Embarrassingly parallel': 'A workload made of tasks that need little or no communication with each other.', 'Critical path': 'The longest chain of dependent work. Even unlimited workers cannot finish sooner than this chain allows.', Speedup: 'Baseline elapsed time divided by parallel elapsed time for equivalent work.', Efficiency: 'Speedup divided by worker count, relative to a one-worker baseline.', 'Strong scaling': 'Increase worker count while holding the total problem size fixed.', 'Weak scaling': 'Grow the problem so the amount of work per worker stays fixed.', 'Amdahl’s law': 'A fixed serial fraction s limits ideal speedup to 1/s as workers increase.', 'Gustafson’s law': 'For a scaled workload with serial fraction α measured in the parallel run, scaled speedup is P − α(P − 1).' },
+    takeaways: ['Measure elapsed time against a clearly specified baseline.', 'Strong scaling asks how soon one job finishes. Weak scaling asks how much more work fits in similar time.'],
+    deepDive: ['Choose the scaling experiment', 'If one worker takes 100 seconds including ten serial seconds, ten workers ideally take 10 + 90/10 = 19 seconds. Their speedup is about 5.26 and their efficiency about 53%. Coordination overhead would lower it further.', 'For a weak-scaling test, give each worker the same-sized grid block. Compare elapsed times as the global grid grows. If a global reduction becomes more expensive, time can increase even though local arithmetic is constant.'],
+    prediction: ['A quarter of a fixed job is serial. Which speedup can it approach?', ['2×', '4×', '16×'], 1, 'The serial quarter sets a 25-second floor on the 100-second baseline.'],
+    approaches: [['Strong scaling', 'Exposes time-to-solution limits', 'Small partitions amplify overhead', 'A fixed simulation deadline'], ['Weak scaling', 'Tests capacity at larger sizes', 'Changes the total problem', 'Larger scientific domains']],
+    cases: [['Forecast operations', 'Fixed deadline', 'Measure whether the same forecast grid completes faster with extra nodes.'], ['Cosmology', 'Growing volume', 'Increase the particle count with the node count to preserve local workload.']],
+    questions: [
+      ['An 80-second job takes 20 seconds on eight cores. What is its efficiency?', '50%', '25%', '400%', 'The speedup is four, so efficiency is 4/8.'],
+      ['Which experiment measures weak scaling?', 'Double both workers and total work', 'Double workers only', 'Halve the data at fixed workers', 'Work per worker remains constant.'],
+      ['Which change raises the Amdahl ceiling?', 'Reduce the serial fraction', 'Add idle cores', 'Repeat the same measurement', 'The limiting speedup is the reciprocal of the serial fraction.'],
+    ],
+  }),
+];

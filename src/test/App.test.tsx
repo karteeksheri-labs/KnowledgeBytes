@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LearningProvider } from '@/context/LearningContext';
 import { TopNav } from '@/components/layout/TopNav';
@@ -34,7 +34,7 @@ function renderAt(initialPath: string) {
 }
 
 describe('KnowledgeBytes Multi-Course App integration', () => {
-  it('renders HomePage with 3 courses, interactive hero tabs, and theme toggle', () => {
+  it('renders HomePage with 4 courses, interactive hero tabs, and theme toggle', () => {
     renderAt('/');
     expect(screen.getByText(/Data Structures & Algorithms: Visual Mastery/i)).toBeInTheDocument();
     expect(screen.getByText(/Computer Hardware: 3D Component Architecture/i)).toBeInTheDocument();
@@ -43,16 +43,36 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /CAP Lab/i }));
     expect(screen.getByText(/CAP PARTITION SIMULATOR/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'HPC Cluster' }));
+    fireEvent.click(screen.getByRole('button', { name: '4 nodes' }));
+    expect(screen.getByText('16 allocated cores')).toBeInTheDocument();
+
     const themeBtn = screen.getByLabelText(/Switch to/i);
     fireEvent.click(themeBtn);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('opens Courses dropdown switcher to list all 3 tracks', () => {
+  it('opens Courses dropdown switcher to list all 4 tracks', () => {
     renderAt('/');
     const switcher = screen.getByRole('button', { name: /Switch course/i });
     fireEvent.click(switcher);
-    expect(screen.getByText(/Active Interactive Courses \(3\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active Interactive Courses \(4\)/i)).toBeInTheDocument();
+  });
+
+  it('opens an HPC lab from a glossary search and verifies a guided experiment', async () => {
+    renderAt('/courses/high-performance-computing');
+    expect(screen.getByRole('heading', { name: 'High Performance Computing' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('HPC terminology'));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search HPC terminology' }), { target: { value: 'Allreduce' } });
+    const glossary = screen.getByRole('searchbox').closest('details')!;
+    fireEvent.click(within(glossary).getByRole('link', { name: /MPI ranks/ }));
+    const lab = await screen.findByRole('region', { name: /Interactive Lab: MPI collective trace/ });
+    fireEvent.click(within(lab).getByRole('button', { name: 'Allreduce' }));
+    fireEvent.change(within(lab).getByRole('slider'), { target: { value: '6' } });
+    expect(within(lab).getByRole('img')).toHaveAccessibleName(/36, 36, 36, 36, 36, 36, 36, 36/);
+    expect(within(lab).getByText(/1\/3 completed/)).toBeInTheDocument();
+    fireEvent.click(within(lab).getByRole('button', { name: /Reset/ }));
+    expect(within(lab).getByRole('slider')).toHaveValue('1');
   });
 
   it('renders DSA CoursePage with all 8 modules and ZPD recommendation', () => {

@@ -1,10 +1,24 @@
 import React, { Suspense, lazy } from 'react';
 import type { ConceptLesson, SimulatorId } from '@/types/course';
 
+const hpcLab = lazy(() => import('./hpc/HpcLab'));
+
 const SIMULATOR_MAP: Record<
   SimulatorId,
   React.LazyExoticComponent<React.FC<{ lesson: ConceptLesson }>>
 > = {
+  'hpc-cluster': hpcLab,
+  'hpc-queue': hpcLab,
+  'hpc-scaling': hpcLab,
+  'hpc-locality': hpcLab,
+  'hpc-simd': hpcLab,
+  'hpc-gpu': hpcLab,
+  'hpc-threads': hpcLab,
+  'hpc-mpi': hpcLab,
+  'hpc-halo': hpcLab,
+  'hpc-roofline': hpcLab,
+  'hpc-checkpoint': hpcLab,
+  'hpc-heat': hpcLab,
   estimation: lazy(() => import('./EstimationLab').then((m) => ({ default: m.EstimationLab }))),
   scaling: lazy(() => import('./ScalingLab').then((m) => ({ default: m.ScalingLab }))),
   'dns-routing': lazy(() => import('./DnsRoutingLab').then((m) => ({ default: m.DnsRoutingLab }))),

@@ -1,4 +1,7 @@
+import type { HpcLabId } from '@/data/hpc/activities';
+
 export type SimulatorId =
+  | HpcLabId
   | 'estimation'
   | 'scaling'
   | 'dns-routing'
@@ -174,6 +177,7 @@ export interface ConceptLesson {
   simulatorId: SimulatorId;
   tags: string[];
   mentalModel: string;
+  glossary?: Record<string, string>;
   beginnerSummary?: string;
   everydayAnalogy?: EverydayAnalogy;
   predictPrompt?: PredictPrompt;

@@ -187,7 +187,7 @@ export const FlashcardReviewPage: React.FC = () => {
             }`}
           >
             <Shuffle className="h-3.5 w-3.5" />
-            {interleavedAll ? 'Interleaved (All 58)' : 'Single Course'}
+            {interleavedAll ? `Interleaved (All ${baseCards.length})` : 'Single Course'}
           </button>
 
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-mono">

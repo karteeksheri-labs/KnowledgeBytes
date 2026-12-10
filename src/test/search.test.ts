@@ -9,8 +9,11 @@ describe('searchLessons & searchAllTracks', () => {
     expect(results).toHaveLength(18);
   });
 
-  it('returns all 58 lessons across tracks when query is empty and finds cross-track concepts', () => {
-    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(58);
+  it('returns all 70 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(70);
+
+    expect(searchAllTracks('NUMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-locality');
+    expect(searchAllTracks('High Performance Computing', ALL_TRACKS)).toHaveLength(12);
 
     const raftResults = searchAllTracks('Raft', ALL_TRACKS);
     expect(raftResults[0].lesson.slug).toBe('raft-consensus-leader-election');

@@ -66,6 +66,9 @@ export const AppShell: React.FC = () => {
             <Link to="/courses/computer-hardware" className="block hover:text-[var(--accent-primary)]">
               Computer Hardware 3D (12 Labs)
             </Link>
+            <Link to="/courses/high-performance-computing" className="block hover:text-[var(--accent-primary)]">
+              High Performance Computing (12 Labs)
+            </Link>
           </div>
           <div className="space-y-1.5">
             <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">

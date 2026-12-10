@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
-  it('contains DSA (28), System Design (18), and Computer Hardware (12) with 58 unique ids, slugs, and simulatorIds', () => {
-    expect(ALL_TRACKS).toHaveLength(3);
+  it('contains DSA (28), System Design (18), Computer Hardware (12), and HPC (12) with 70 unique ids, slugs, and simulatorIds', () => {
+    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 18, 12, 12]);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(58);
+    expect(allLessons).toHaveLength(70);
 
     const ids = new Set(allLessons.map((l) => l.id));
     const slugs = new Set(allLessons.map((l) => l.slug));
     const sims = new Set(allLessons.map((l) => l.simulatorId));
 
-    expect(ids.size).toBe(58);
-    expect(slugs.size).toBe(58);
-    expect(sims.size).toBe(58);
+    expect(ids.size).toBe(allLessons.length);
+    expect(slugs.size).toBe(allLessons.length);
+    expect(sims.size).toBe(allLessons.length);
   });
 
   it('every lesson across all tracks has valid modules, 3+ experiments, trade-offs, and 3 valid quiz questions', () => {

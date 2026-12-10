@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -11,6 +11,8 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react';
+import { ClusterPreview } from '@/components/hpc/ClusterPreview';
+import { CourseGlossary } from '@/components/hpc/CourseGlossary';
 import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
 import {
@@ -26,6 +28,11 @@ export const CoursePage: React.FC = () => {
   const { progress, setLearningDepth } = useLearning();
   const [selectedModule, setSelectedModule] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'saved' | 'incomplete'>('all');
+
+  useEffect(() => {
+    setSelectedModule('all');
+    setStatusFilter('all');
+  }, [track.id]);
 
   const totalLessons = track.lessons.length;
   const completedCount = track.lessons.filter((l) =>
@@ -153,6 +160,17 @@ export const CoursePage: React.FC = () => {
           </div>
         </div>
 
+        {track.id === 'high-performance-computing' && (
+          <div className="mt-6 grid items-center gap-5 rounded-xl border border-[var(--border-subtle)] bg-lab-grid p-4 sm:p-5 md:grid-cols-[1fr_1.45fr]">
+            <div className="space-y-3">
+              <h2 className="font-editorial text-3xl text-[var(--text-primary)]">From a core to a cluster</h2>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">Each node in this cluster has four cores and its own memory. Change the allocation to see which cores your job can use.</p>
+              <p className="text-xs text-[var(--text-secondary)]">Course references · <a className="font-semibold underline" href="https://hpc.llnl.gov/documentation/tutorials/introduction-parallel-computing-tutorial">LLNL parallel computing</a> · <a className="font-semibold underline" href="https://docs.nersc.gov/tools/performance/roofline/">NERSC Roofline</a></p>
+            </div>
+            <ClusterPreview />
+          </div>
+        )}
+
         {/* ZPD Recommended Next Banner + Learning Depth Toggle */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.05] px-4 py-3">
           <div className="flex items-center gap-2.5 text-xs">
@@ -193,6 +211,8 @@ export const CoursePage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {track.id === 'high-performance-computing' && <div className="mt-4"><CourseGlossary track={track}/></div>}
 
         {/* Mastery Analytics Strip */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
