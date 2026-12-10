@@ -13,6 +13,8 @@ export type SimulatorId =
   | 'scaling'
   | 'dns-routing'
   | 'cdn-edge'
+  | 'api-protocols'
+  | 'auth-security'
   | 'load-balancer'
   | 'rate-limiter'
   | 'circuit-breaker'
@@ -20,13 +22,25 @@ export type SimulatorId =
   | 'caching'
   | 'consistent-hashing'
   | 'replication-quorum'
+  | 'search-indexing'
+  | 'object-storage'
+  | 'cdc-analytics'
+  | 'clocks-locks'
   | 'cap-pacelc'
   | 'raft-consensus'
   | 'message-queue'
   | 'saga-2pc'
+  | 'slo-hedging'
+  | 'observability-tracing'
+  | 'multi-region-cells'
   | 'url-shortener'
   | 'chat-system'
   | 'news-feed'
+  | 'video-streaming'
+  | 'payments-ledger'
+  | 'uber-dispatch'
+  | 'ticketmaster-booking'
+  | 'llm-rag-gateway'
   | 'cpu-pipeline'
   | 'thermal-cooler'
   | 'gpu-parallel'
@@ -172,6 +186,24 @@ export interface ComplexityProfile {
   note?: string;
 }
 
+export interface ArchitectureProfile {
+  readLatency: string;
+  writeLatency: string;
+  throughputCeiling: string;
+  stateFootprint: string;
+  blastRadius: string;
+  scaleBenchmark?: string;
+}
+
+export interface InterviewBlueprint {
+  functionalReqs: string[];
+  nonFunctionalReqs: string[];
+  capacityMath: string[];
+  apiContracts: string[];
+  dataSchema: string[];
+  staffDeepDives: string[];
+}
+
 export interface ConceptLesson {
   id: string;
   slug: string;
@@ -189,6 +221,8 @@ export interface ConceptLesson {
   everydayAnalogy?: EverydayAnalogy;
   predictPrompt?: PredictPrompt;
   complexity?: ComplexityProfile;
+  architectureProfile?: ArchitectureProfile;
+  interviewBlueprint?: InterviewBlueprint;
   feynmanPrompt?: string;
   keyTakeaways: string[];
   experiments: ExperimentStep[];

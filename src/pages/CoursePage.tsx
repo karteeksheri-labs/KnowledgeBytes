@@ -22,6 +22,7 @@ import {
 } from '@/utils/spacedRepetition';
 
 const SystemsPreview = lazy(() => import('@/components/lesson/SystemsPreview'));
+const SystemDesignPreview = lazy(() => import('@/components/lesson/SystemDesignPreview'));
 
 export const CoursePage: React.FC = () => {
   const { trackSlug } = useParams<{ trackSlug?: string }>();
@@ -176,6 +177,12 @@ export const CoursePage: React.FC = () => {
         {(track.id === 'operating-systems' || track.id === 'distributed-ai-infra' || track.id === 'database-internals') && (
           <Suspense fallback={<p className="mt-4 text-sm">Loading interactive preview…</p>}>
             <SystemsPreview key={track.id} course={track.id}/>
+          </Suspense>
+        )}
+
+        {track.id === 'system-design' && (
+          <Suspense fallback={<p className="mt-4 text-sm">Loading interactive architecture preview…</p>}>
+            <SystemDesignPreview />
           </Suspense>
         )}
 
@@ -407,6 +414,11 @@ export const CoursePage: React.FC = () => {
                             {lesson.complexity && (
                               <span className="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-violet-600 dark:text-violet-300">
                                 {lesson.complexity.timeAvg.split(' ')[0]}
+                              </span>
+                            )}
+                            {lesson.architectureProfile && (
+                              <span className="rounded bg-blue-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-300">
+                                {lesson.architectureProfile.readLatency.split(' ')[0]}
                               </span>
                             )}
                             {lesson.hardwareAnatomy && (

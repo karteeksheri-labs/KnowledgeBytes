@@ -60,6 +60,12 @@ const SIMULATOR_MAP: Record<
   scaling: lazy(() => import('./ScalingLab').then((m) => ({ default: m.ScalingLab }))),
   'dns-routing': lazy(() => import('./DnsRoutingLab').then((m) => ({ default: m.DnsRoutingLab }))),
   'cdn-edge': lazy(() => import('./CdnEdgeLab').then((m) => ({ default: m.CdnEdgeLab }))),
+  'api-protocols': lazy(() =>
+    import('./systemDesign/TrafficSecurityLabs').then((m) => ({ default: m.ApiProtocolsLab }))
+  ),
+  'auth-security': lazy(() =>
+    import('./systemDesign/TrafficSecurityLabs').then((m) => ({ default: m.AuthSecurityLab }))
+  ),
   'load-balancer': lazy(() =>
     import('./LoadBalancerLab').then((m) => ({ default: m.LoadBalancerLab }))
   ),
@@ -79,6 +85,18 @@ const SIMULATOR_MAP: Record<
   'replication-quorum': lazy(() =>
     import('./ReplicationQuorumLab').then((m) => ({ default: m.ReplicationQuorumLab }))
   ),
+  'search-indexing': lazy(() =>
+    import('./systemDesign/DataSystemsLabs').then((m) => ({ default: m.SearchIndexingLab }))
+  ),
+  'object-storage': lazy(() =>
+    import('./systemDesign/DataSystemsLabs').then((m) => ({ default: m.ObjectStorageLab }))
+  ),
+  'cdc-analytics': lazy(() =>
+    import('./systemDesign/DataSystemsLabs').then((m) => ({ default: m.CdcAnalyticsLab }))
+  ),
+  'clocks-locks': lazy(() =>
+    import('./systemDesign/CoordinationSreLabs').then((m) => ({ default: m.ClocksLocksLab }))
+  ),
   'cap-pacelc': lazy(() =>
     import('./CapPacelcLab').then((m) => ({ default: m.CapPacelcLab }))
   ),
@@ -89,6 +107,15 @@ const SIMULATOR_MAP: Record<
     import('./MessageQueueLab').then((m) => ({ default: m.MessageQueueLab }))
   ),
   'saga-2pc': lazy(() => import('./Saga2pcLab').then((m) => ({ default: m.Saga2pcLab }))),
+  'slo-hedging': lazy(() =>
+    import('./systemDesign/CoordinationSreLabs').then((m) => ({ default: m.SloHedgingLab }))
+  ),
+  'observability-tracing': lazy(() =>
+    import('./systemDesign/CoordinationSreLabs').then((m) => ({ default: m.ObservabilityTracingLab }))
+  ),
+  'multi-region-cells': lazy(() =>
+    import('./systemDesign/CoordinationSreLabs').then((m) => ({ default: m.MultiRegionCellsLab }))
+  ),
   'url-shortener': lazy(() =>
     import('./UrlShortenerLab').then((m) => ({ default: m.UrlShortenerLab }))
   ),
@@ -96,6 +123,21 @@ const SIMULATOR_MAP: Record<
     import('./ChatSystemLab').then((m) => ({ default: m.ChatSystemLab }))
   ),
   'news-feed': lazy(() => import('./NewsFeedLab').then((m) => ({ default: m.NewsFeedLab }))),
+  'video-streaming': lazy(() =>
+    import('./systemDesign/StaffCaseStudyLabs').then((m) => ({ default: m.VideoStreamingLab }))
+  ),
+  'payments-ledger': lazy(() =>
+    import('./systemDesign/StaffCaseStudyLabs').then((m) => ({ default: m.PaymentsLedgerLab }))
+  ),
+  'uber-dispatch': lazy(() =>
+    import('./systemDesign/StaffCaseStudyLabs').then((m) => ({ default: m.UberDispatchLab }))
+  ),
+  'ticketmaster-booking': lazy(() =>
+    import('./systemDesign/StaffCaseStudyLabs').then((m) => ({ default: m.TicketmasterBookingLab }))
+  ),
+  'llm-rag-gateway': lazy(() =>
+    import('./systemDesign/StaffCaseStudyLabs').then((m) => ({ default: m.LlmRagGatewayLab }))
+  ),
   'cpu-pipeline': lazy(() =>
     import('./hardware/HardwareSiliconMemoryLabs').then((m) => ({ default: m.CpuPipelineLab }))
   ),

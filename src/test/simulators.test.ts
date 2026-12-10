@@ -27,6 +27,24 @@ import {
   createInitialRaftCluster,
   triggerRaftElection,
 } from '@/simulators/engines/raftEngine';
+import {
+  analyzeDistributedTrace,
+  calculateObjectStorageProfile,
+  calculateSloAndTailHedging,
+  computeProtocolMetrics,
+  createInitialPaymentState,
+  evaluateAuthFlow,
+  evaluateFencingLockWrite,
+  matchGeospatialDispatch,
+  mintSnowflakeId,
+  processPaymentLedgerTx,
+  processTicketBookingAttempt,
+  runHybridSearchQuery,
+  simulateCellAndMultiRegion,
+  simulateLlmRagGateway,
+  simulateOltpVsColumnarOlap,
+  simulateVideoStreamingPipeline,
+} from '@/simulators/engines/systemDesignEngines';
 
 describe('Simulation Engines', () => {
   it('estimationEngine computes accurate QPS and origin offload', () => {
@@ -128,5 +146,161 @@ describe('Simulation Engines', () => {
 
     const commitRes = appendRaftEntry(majorityElection.nodes);
     expect(commitRes.committed).toBe(true);
+  });
+
+  it('systemDesignEngines model all 14 new System Design labs deterministically', () => {
+    const rest = computeProtocolMetrics('rest', 12, 65);
+    const grpc = computeProtocolMetrics('grpc', 12, 65);
+    expect(rest.roundTrips).toBeGreaterThan(grpc.roundTrips);
+    expect(grpc.payloadBytes).toBeLessThan(rest.payloadBytes);
+
+    const jwtRevoked = evaluateAuthFlow({
+      mode: 'jwt-stateless',
+      tokenRevoked: true,
+      secondsSinceIssue: 100,
+      refreshReused: false,
+      mtlsEnabled: true,
+      internalHopUnsigned: false,
+    });
+    expect(jwtRevoked.allowed).toBe(true);
+    const replay = evaluateAuthFlow({
+      mode: 'short-jwt-refresh',
+      tokenRevoked: false,
+      secondsSinceIssue: 10,
+      refreshReused: true,
+      mtlsEnabled: true,
+      internalHopUnsigned: false,
+    });
+    expect(replay.allowed).toBe(false);
+    expect(replay.replayAlertTriggered).toBe(true);
+
+    const searchRes = runHybridSearchQuery('raft quorum', [0.9, 0.2, 0.1], 96);
+    expect(searchRes.rows[0].id).toBe('d1');
+    expect(searchRes.recallPercent).toBeGreaterThan(90);
+
+    const ec = calculateObjectStorageProfile({
+      redundancyMode: 'erasure-coding',
+      dataShardsK: 6,
+      parityShardsM: 3,
+      failedShards: 3,
+      uploadViaPresignedUrl: true,
+      concurrentUploads: 40,
+      fileSizeMb: 48,
+    });
+    expect(ec.storageMultiplier).toBe(1.5);
+    expect(ec.recoverable).toBe(true);
+
+    const cdc = simulateOltpVsColumnarOlap({
+      totalRowsMillions: 10,
+      totalColumns: 24,
+      queriedColumns: 2,
+      runAnalyticsOnOltp: false,
+      cdcBatchMs: 300,
+    });
+    expect(cdc.scanReductionFactor).toBeGreaterThan(10);
+
+    const sf = mintSnowflakeId(1_733_850_000_000, 42, 7);
+    expect(sf.workerId).toBe(42);
+    expect(sf.sequence).toBe(7);
+    const fenced = evaluateFencingLockWrite({
+      useFencingTokens: true,
+      clientToken: 33,
+      currentMaxSeenToken: 34,
+      clientPausedInGc: true,
+    });
+    expect(fenced.accepted).toBe(false);
+
+    const slo = calculateSloAndTailHedging({
+      targetSloPct: 99.9,
+      serialDeps: 5,
+      perServiceAvailPct: 99.9,
+      currentOutageMinutes: 50,
+      fanoutCalls: 25,
+      hedgedRequestsEnabled: true,
+    });
+    expect(slo.burnRateMultiplier).toBeGreaterThan(1);
+    expect(slo.effectiveP99Ms).toBeLessThan(100);
+
+    const trace = analyzeDistributedTrace({
+      nPlusOneBug: false,
+      samplingMode: 'tail-based',
+      hasErrorSpan: true,
+    });
+    expect(trace.errorsCapturedPct).toBe(100);
+
+    const cell = simulateCellAndMultiRegion({
+      architecture: 'cellular',
+      cellCount: 10,
+      replicationMode: 'active-active',
+      regionDown: true,
+      schemaStep: 'expand-contract',
+    });
+    expect(cell.tenantsAffectedPct).toBe(10);
+    expect(cell.safeZeroDowntimeMigration).toBe(true);
+
+    const abr = simulateVideoStreamingPipeline({
+      bandwidthMbps: 4,
+      videoDurationMin: 20,
+      parallelDagWorkers: 12,
+      adaptiveBitrateEnabled: true,
+    });
+    expect(abr.selectedRendition).toBe('720p');
+    expect(abr.rebufferingRisk).toBe(false);
+
+    let pay = createInitialPaymentState();
+    const p1 = processPaymentLedgerTx(pay, {
+      idempotencyKey: 'k1',
+      enforceIdempotency: true,
+      amountCents: 5000,
+      feeCents: 175,
+    });
+    pay = p1.state;
+    const p2 = processPaymentLedgerTx(pay, {
+      idempotencyKey: 'k1',
+      enforceIdempotency: true,
+      amountCents: 5000,
+      feeCents: 175,
+    });
+    expect(p2.deduplicated).toBe(true);
+    expect(p2.state.chargeCount).toBe(1);
+    expect(p2.state.netImbalanceCents).toBe(0);
+
+    const geo = matchGeospatialDispatch({
+      riderX: 2,
+      riderY: 2,
+      drivers: [{ id: 'D1', x: 2, y: 3, available: true }],
+      atomicDriverLock: true,
+      simultaneousRiderRequests: 2,
+    });
+    expect(geo.matchedDriverId).toBe('D1');
+    expect(geo.doubleDispatched).toBe(false);
+
+    const seat1 = processTicketBookingAttempt({
+      seats: [{ id: 'A1', status: 'available', owner: null, expiresAtTick: null, version: 1 }],
+      seatId: 'A1',
+      buyer: 'Alice',
+      mode: 'cas-lease',
+      currentTick: 1,
+    });
+    expect(seat1.ok).toBe(true);
+    const seat2 = processTicketBookingAttempt({
+      seats: seat1.seats,
+      seatId: 'A1',
+      buyer: 'Bob',
+      mode: 'cas-lease',
+      currentTick: 2,
+    });
+    expect(seat2.ok).toBe(false);
+
+    const llm = simulateLlmRagGateway({
+      similarityScore: 0.95,
+      cacheThreshold: 0.92,
+      semanticCacheEnabled: true,
+      promptTokens: 1200,
+      remainingTpmBudget: 4000,
+      primaryModelDown: false,
+    });
+    expect(llm.status).toBe('200-cache');
+    expect(llm.estimatedCostUsd).toBe(0);
   });
 });

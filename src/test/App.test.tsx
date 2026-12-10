@@ -114,14 +114,30 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
     expect(screen.getByText(/Great intuition!/i)).toBeInTheDocument();
   });
 
-  it('renders System Design CoursePage with all 5 modules', () => {
+  it('renders System Design CoursePage with all 8 modules, interactive preview, and terminology glossary', async () => {
     renderAt('/courses/system-design');
     expect(
       screen.getByRole('heading', { name: /Foundations & Scale Mindset/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Real-World Architecture Case Studies/i })
+      screen.getByRole('heading', { name: /Staff\+ FinTech, Geo, Concurrency & AI Systems/i })
     ).toBeInTheDocument();
+    expect(await screen.findByText(/From 1 server to global cells/i)).toBeInTheDocument();
+    expect(screen.getByText(/System Design terminology/i)).toBeInTheDocument();
+  });
+
+  it('renders Staff+ Payments Ledger case study with analogy, predict-first, scale profile, interview playbook, and auto-verified lab', async () => {
+    renderAt('/courses/system-design/lessons/design-payments-ledger');
+    expect(screen.getByText(/Concrete → Abstract/i)).toBeInTheDocument();
+    expect(screen.getByText(/Predict Before You Run/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Scale & Latency Profile/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Staff System Design Interview Playbook/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Stripe-Style Payments & Double-Entry Ledger Lab/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^POST \/v1\/charges \(\$50\.00\)$/i }));
+    expect(screen.getByText(/1\/3 completed/i)).toBeInTheDocument();
   });
 
   it('renders Computer Hardware CoursePage and Full-PC 3D Teardown Explorer', async () => {

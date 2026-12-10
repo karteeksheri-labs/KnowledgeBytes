@@ -3,9 +3,9 @@ import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
   it('contains seven active tracks with globally unique lessons and simulators', () => {
-    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 18, 12, 12, 12, 12, 11]);
+    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 32, 12, 12, 12, 12, 11]);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(105);
+    expect(allLessons).toHaveLength(119);
 
     const database = ALL_TRACKS.find(t => t.slug === 'database-internals')!;
     expect(database.modules).toHaveLength(4);
@@ -59,6 +59,31 @@ describe('KnowledgeBytes multi-course curriculum integrity', () => {
       expect(lesson.feynmanPrompt).toBeTruthy();
       expect(lesson.beginnerSummary).toBeTruthy();
       expect(lesson.codeBlueprints?.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('every System Design lesson defines learning-science fields, architecture profiles, and interview blueprints on case studies', () => {
+    const sdTrack = ALL_TRACKS.find((t) => t.slug === 'system-design');
+    expect(sdTrack).toBeDefined();
+    expect(sdTrack!.modules).toHaveLength(8);
+    expect(sdTrack!.lessons).toHaveLength(32);
+    expect(sdTrack!.lessons.map((l) => l.order)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
+
+    for (const lesson of sdTrack!.lessons) {
+      expect(lesson.everydayAnalogy).toBeDefined();
+      expect(lesson.everydayAnalogy!.mapping.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.predictPrompt).toBeDefined();
+      expect(lesson.predictPrompt!.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(lesson.predictPrompt!.correctIndex).toBeLessThan(lesson.predictPrompt!.options.length);
+      expect(lesson.architectureProfile).toBeDefined();
+      expect(Object.keys(lesson.glossary ?? {}).length).toBeGreaterThanOrEqual(4);
+      expect(lesson.feynmanPrompt).toBeTruthy();
+      expect(lesson.beginnerSummary).toBeTruthy();
+      expect(lesson.codeBlueprints?.length).toBeGreaterThanOrEqual(2);
+      if (lesson.moduleId === 'case-studies' || lesson.moduleId === 'staff-case-studies') {
+        expect(lesson.interviewBlueprint).toBeDefined();
+        expect(lesson.interviewBlueprint!.staffDeepDives.length).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 

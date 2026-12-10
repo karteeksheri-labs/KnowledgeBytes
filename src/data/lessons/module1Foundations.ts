@@ -12,8 +12,44 @@ export const module1Lessons: ConceptLesson[] = [
     estimatedMinutes: 10,
     simulatorId: 'estimation',
     tags: ['QPS', 'Latency', 'Capacity Planning', 'p99', 'Little’s Law'],
+    beginnerSummary:
+      'Before choosing databases or servers, engineers convert daily user counts into requests per second (QPS) and check how fast memory, disks, and networks actually move.',
     mentalModel:
       'Architecture begins with physics and unit conversions: 1M requests/day is ~12 QPS, RAM is 100x faster than SSD, and cross-continent light speed bounds every synchronous call.',
+    everydayAnalogy: {
+      title: 'Coffee Shop Window vs. Cross-Town Courier',
+      story:
+        'Latency is how long one coffee takes to hand over; throughput is how many cups the whole espresso bar ships per minute. Grabbing pre-brewed cold brew from the counter (RAM) takes seconds, whereas driving across town to roast beans (cross-ocean DB call) stalls the entire line.',
+      mapping: [
+        { realWorld: 'Time to hand 1 customer their cup', concept: 'Latency (ms)' },
+        { realWorld: 'Total cups served per minute', concept: 'Throughput (QPS)' },
+        { realWorld: 'Pre-poured pitcher on the counter', concept: 'In-Memory Cache (RAM)' },
+        { realWorld: 'Slowest 1 in 100 rush-hour orders', concept: 'p99 Tail Latency' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'A web page triggers 20 independent microservice RPCs in parallel. Each individual RPC succeeds quickly 99% of the time (p99 = 500ms). Roughly how often will the page wait on at least one 500ms slow call?',
+      options: ['1% of page loads', '~18% of page loads', '20% of page loads exactly'],
+      correctIndex: 1,
+      reveal: '1 - 0.99^20 ≈ 18.2%! Parallel fan-out amplifies rare p99 tail latency into an everyday user problem.',
+    },
+    architectureProfile: {
+      readLatency: '0.1 ms (RAM) – 150 ms (WAN)',
+      writeLatency: '0.5 ms (WAL) – 15 ms (Sync)',
+      throughputCeiling: '10K–100K QPS / node',
+      stateFootprint: '~86,400 sec/day baseline',
+      blastRadius: 'Underestimating 3x peak bursts or 50% cache drops causes cascading origin DB saturation.',
+      scaleBenchmark: '100M req/day ≈ 1,157 avg QPS · 3,500 peak QPS',
+    },
+    glossary: {
+      'QPS (Queries Per Second)': 'Rate of incoming requests processed per second; daily requests / 86,400.',
+      'p99 Tail Latency': 'The latency threshold faster than 99% of requests and slower than the worst 1%.',
+      'Little’s Law': 'L = λ × W: average concurrent requests equals arrival rate multiplied by response latency.',
+      'Hedged Request': 'Sending a duplicate backup RPC if the first call exceeds p95 delay to shave tail latency.',
+    },
+    feynmanPrompt:
+      'Explain why designing for average QPS and average latency fails during peak hours and multi-service fan-out.',
     keyTakeaways: [
       '86,400 seconds/day (~10^5) makes QPS estimation fast mental math: 100M req/day ≈ 1,157 avg QPS.',
       'Design for Peak QPS (typically 2x–3x average) and p99 tail latency, not comfortable averages.',
@@ -65,6 +101,38 @@ export const module1Lessons: ConceptLesson[] = [
           'Latency bottleneck? Move data closer (CDN/cache), batch calls, or make work async.',
           'Storage bottleneck? Compress payloads, tier cold data to object storage, or shard.',
         ],
+      },
+    ],
+    codeBlueprints: [
+      {
+        title: 'Back-of-the-Envelope Capacity Estimator',
+        language: 'TypeScript',
+        caption: 'Convert DAU, read/write split, and cache hit ratio into peak origin QPS and 5-year storage.',
+        code: `export function estimateCapacity(dau: number, reqPerUser: number, cacheHit: number, kbPerWrite: number) {
+  const dailyReqs = dau * reqPerUser;
+  const avgQps = dailyReqs / 86_400;
+  const peakQps = avgQps * 3;
+  const originReadQps = peakQps * 0.8 * (1 - cacheHit);
+  const writeQps = peakQps * 0.2;
+  const fiveYearTb = (dailyReqs * 0.2 * kbPerWrite * 365 * 5) / 1e9;
+  return { avgQps, peakQps, originQps: originReadQps + writeQps, fiveYearTb };
+}`,
+      },
+      {
+        title: 'Hedged Parallel RPC Helper',
+        language: 'Go',
+        caption: 'Fire a hedged backup request after p95 delay to prevent one slow node from hurting user p99.',
+        code: `func hedgedGet(ctx context.Context, primary, backup func(context.Context) (string, error)) (string, error) {
+    ch := make(chan string, 2)
+    go func() { if v, err := primary(ctx); err == nil { ch <- v } }()
+    select {
+    case v := <-ch:
+        return v, nil
+    case <-time.After(15 * time.Millisecond): // p95 threshold
+        go func() { if v, err := backup(ctx); err == nil { ch <- v } }()
+        return <-ch, nil
+    }
+}`,
       },
     ],
     tradeOffs: [
@@ -138,8 +206,48 @@ export const module1Lessons: ConceptLesson[] = [
     estimatedMinutes: 9,
     simulatorId: 'scaling',
     tags: ['Vertical Scaling', 'Horizontal Scaling', 'Stateless', 'Session Store', 'SPOF'],
+    beginnerSummary:
+      'Vertical scaling buys one giant machine; horizontal scaling runs a fleet of smaller identical servers that share user state in an external store like Redis.',
     mentalModel:
       'Vertical scaling buys a bigger engine; horizontal scaling hitches more identical engines in parallel—which only works if none of them hoard local state.',
+    everydayAnalogy: {
+      title: 'One Giant Chef vs. A Line of Line-Cooks With a Shared Ticket Rail',
+      story:
+        'A single superstar chef (vertical) works fast without talking to anyone, until orders exceed two hands or the chef gets sick. Hiring ten cooks (horizontal) works only if orders live on a shared ticket rail (Redis) instead of inside one cook’s pocket.',
+      mapping: [
+        { realWorld: 'Hiring one faster chef', concept: 'Vertical Scaling (Scale Up)' },
+        { realWorld: 'Adding 10 identical line cooks', concept: 'Horizontal Scaling (Scale Out)' },
+        { realWorld: 'Keeping receipts in a personal pocket', concept: 'Stateful Local RAM Session' },
+        { realWorld: 'Shared kitchen ticket rail', concept: 'External Redis Session Store' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You scale a login-protected Node/Python API from 1 server to 4 servers behind a Round-Robin Load Balancer, but keep sessions in process memory. What happens when a user logs in and clicks Profile?',
+      options: [
+        'Everything speeds up 4x automatically',
+        '~75% of follow-up requests hit a different server that has never heard of them (401 errors)',
+        'The Load Balancer copies RAM between servers automatically',
+      ],
+      correctIndex: 1,
+      reveal: 'Three out of four servers lack that user’s in-memory session! Stateless app tiers must externalize state to Redis or signed tokens.',
+    },
+    architectureProfile: {
+      readLatency: '0.2 ms (local) · 1 ms (Redis)',
+      writeLatency: '1–3 ms (shared session)',
+      throughputCeiling: 'Linear with stateless replicas',
+      stateFootprint: '0 bytes local / ~1 KB per session in Redis',
+      blastRadius: 'Vertical SPOF causes 100% outage; stateless fleet loses at most in-flight requests on 1 node.',
+      scaleBenchmark: '100 stateless pods × 2K QPS = 200K QPS',
+    },
+    glossary: {
+      'Vertical Scaling': 'Adding CPU, RAM, or faster NVMe to a single server instance (scale up).',
+      'Horizontal Scaling': 'Adding more parallel server instances behind a Load Balancer (scale out).',
+      'Stateless Service': 'A service that retains no user/session state across requests in local RAM or disk.',
+      'SPOF (Single Point of Failure)': 'Any component whose failure takes down the entire system.',
+    },
+    feynmanPrompt:
+      'Why does storing login sessions in local server RAM break horizontal scaling, and how does Redis or JWT solve it?',
     keyTakeaways: [
       'Vertical scaling (scale up) is simple and avoids distributed locks, but hits hardware ceilings and creates a Single Point of Failure (SPOF).',
       'Horizontal scaling (scale out) provides redundancy and linear capacity, provided app servers remain stateless.',
@@ -186,6 +294,31 @@ export const module1Lessons: ConceptLesson[] = [
           title: 'Sticky Sessions Are a Crutch, Not a Cure',
           body: 'Using LB sticky sessions temporarily hides local state bugs, but rolling deploys and node crashes still wipe those users’ sessions.',
         },
+      },
+    ],
+    codeBlueprints: [
+      {
+        title: 'Stateless Externalized Redis Session Middleware',
+        language: 'TypeScript',
+        caption: 'Any horizontal replica validates the session cookie against a shared Redis store.',
+        code: `export async function authMiddleware(req: Request, redis: RedisClient) {
+  const sid = req.headers.get("cookie")?.match(/sid=([^;]+)/)?.[1];
+  if (!sid) throw new Error("401 Unauthorized");
+  const sessionJson = await redis.get(\`sess:\${sid}\`);
+  if (!sessionJson) throw new Error("401 Session Expired");
+  return JSON.parse(sessionJson) as { userId: string; role: string };
+}`,
+      },
+      {
+        title: 'Graceful Pod Drain on SIGTERM',
+        language: 'Go',
+        caption: 'Stateless replicas drain in-flight HTTP calls cleanly during rolling deploys or scale-in.',
+        code: `stop := make(chan os.Signal, 1)
+signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
+<-stop
+ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+defer cancel()
+_ = httpServer.Shutdown(ctx) // LB shifts traffic away while active requests finish`,
       },
     ],
     tradeOffs: [
@@ -264,8 +397,48 @@ export const module1Lessons: ConceptLesson[] = [
     estimatedMinutes: 9,
     simulatorId: 'dns-routing',
     tags: ['DNS', 'TTL', 'GeoDNS', 'Anycast', 'BGP', 'Failover'],
+    beginnerSummary:
+      'DNS translates readable domain names like api.app.com into server IPs and caches the answer for a TTL duration; Anycast lets dozens of global datacenters share one IP so routers pick the closest path.',
     mentalModel:
       'DNS is the internet’s distributed, TTL-cached phonebook; Anycast lets multiple datacenters share the exact same IP so BGP physics routes users to the closest one.',
+    everydayAnalogy: {
+      title: 'Cached Phonebook vs. Global 911 Emergency Number',
+      story:
+        'GeoDNS is like calling directory assistance (DNS) to get the local pizza shop’s phone number and writing it on a sticky note (TTL cache)—if that shop closes, your sticky note keeps dialing a dead line until it expires. Anycast is like dialing 911: everyone calls the exact same number, and the phone network automatically routes you to the closest open dispatch center.',
+      mapping: [
+        { realWorld: 'Sticky note valid for 5 minutes', concept: 'DNS TTL Cache' },
+        { realWorld: 'Directory assistance giving local IP', concept: 'GeoDNS Routing' },
+        { realWorld: 'One universal 911 number routed locally', concept: 'BGP Anycast IP' },
+        { realWorld: 'Postal carrier switching closed roads', concept: 'BGP Route Convergence' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You set your DNS A-record TTL to 300 seconds, and your EU datacenter goes dark. After updating DNS to point EU users to US-East, how soon do all users stop hitting the dead EU IP?',
+      options: [
+        'Immediately in <1 second',
+        'Up to 300+ seconds (some ISP resolvers even clamp TTLs higher)',
+        'Only after users reboot their routers',
+      ],
+      correctIndex: 1,
+      reveal: 'Clients and ISP recursive resolvers cache the old IP for up to the full TTL—making pure DNS slow for emergency failover.',
+    },
+    architectureProfile: {
+      readLatency: '2 ms (cached) · 35–90 ms (cold)',
+      writeLatency: '30–300s propagation (GeoDNS)',
+      throughputCeiling: '10M+ RPS at Anycast Edge',
+      stateFootprint: 'Tiny DNS zone records',
+      blastRadius: 'DNS misconfiguration or expired zone kills 100% of external discovery globally.',
+      scaleBenchmark: 'Cloudflare 1.1.1.1: 300+ Anycast cities',
+    },
+    glossary: {
+      'Recursive Resolver': 'DNS server (ISP, 1.1.1.1, 8.8.8.8) that walks Root → TLD → Authoritative on a cache miss.',
+      'TTL (Time-To-Live)': 'Seconds a DNS record may be cached before querying the authoritative nameserver again.',
+      'GeoDNS': 'Returning different IP addresses per DNS query based on the requester’s geographic region.',
+      'BGP Anycast': 'Announcing the identical IP prefix from multiple global PoPs so Internet routers pick the nearest one.',
+    },
+    feynmanPrompt:
+      'Contrast how GeoDNS and BGP Anycast route a Tokyo user to a nearby server and survive a regional outage.',
     keyTakeaways: [
       'A cold DNS lookup traverses Stub → Recursive Resolver → Root → TLD → Authoritative Name Server.',
       'TTL trades lookup latency/load against failover speed: long TTLs cache aggressively but delay emergency IP swaps.',
@@ -312,6 +485,33 @@ export const module1Lessons: ConceptLesson[] = [
           title: 'DNS Is Not Instant Failover',
           body: 'Never rely solely on DNS record updates for sub-second failover. Combine Anycast edges or active health-checked Load Balancers.',
         },
+      },
+    ],
+    codeBlueprints: [
+      {
+        title: 'Health-Checked Latency GeoDNS Policy (Terraform)',
+        language: 'hcl',
+        caption: 'Route users to nearest healthy region with 60s TTL and automated health check failover.',
+        code: `resource "aws_route53_record" "api_us" {
+  zone_id        = aws_route53_zone.main.zone_id
+  name           = "api.kb.dev"
+  type           = "A"
+  ttl            = 60
+  set_identifier = "us-east-1"
+  latency_routing_policy { region = "us-east-1" }
+  health_check_id = aws_route53_health_check.us_east.id
+  records        = ["198.51.100.10"]
+}`,
+      },
+      {
+        title: 'Recursive DNS Lookup Trace',
+        language: 'bash',
+        caption: 'Trace the exact Root → TLD → Authoritative delegation chain from any terminal.',
+        code: `# Trace full delegation without using ISP cache
+dig +trace api.kb.dev A
+
+# Inspect remaining TTL at a specific resolver
+dig @1.1.1.1 api.kb.dev +ttlid`,
       },
     ],
     tradeOffs: [
@@ -390,8 +590,48 @@ export const module1Lessons: ConceptLesson[] = [
     estimatedMinutes: 10,
     simulatorId: 'cdn-edge',
     tags: ['CDN', 'Edge Cache', 'Origin Shield', 'Cache-Control', 'Thundering Herd'],
+    beginnerSummary:
+      'A CDN keeps copies of images, videos, and pages in hundreds of neighborhood cities so users download them locally instead of crossing oceans to your main server.',
     mentalModel:
       'A CDN puts miniature read-through caches near users globally; an Origin Shield merges cache misses from 100 edges into 1 origin fetch.',
+    everydayAnalogy: {
+      title: 'Neighborhood Bookstores With a Regional Warehouse',
+      story:
+        'Instead of flying to the publisher’s factory (Origin) for every bestseller, local bookstores (Edge PoPs) keep copies on Main Street. If a new book drops and 100 stores run out at once, a Regional Warehouse (Origin Shield) handles one bulk order from the factory instead of 100 trucks crashing the loading dock.',
+      mapping: [
+        { realWorld: 'Local Main Street bookstore', concept: 'CDN Edge PoP' },
+        { realWorld: 'Regional wholesale distributor', concept: 'Origin Shield (L2 Cache)' },
+        { realWorld: 'Book publisher factory', concept: 'Origin Server / S3' },
+        { realWorld: 'Lending yesterday’s paper while printing today’s', concept: 'stale-while-revalidate' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You click "Purge All Cache" on a CDN with 200 global PoPs right before a major product launch, with Origin Shield OFF. What happens to your origin server?',
+      options: [
+        'Only 1 PoP fetches the asset and broadcasts it to the other 199',
+        'All 200 PoPs suffer simultaneous cache misses and stampede the origin at once',
+        'The CDN blocks traffic until the purge settles',
+      ],
+      correctIndex: 1,
+      reveal: 'Without an Origin Shield or request collapsing, every PoP independently fetches misses straight from your origin!',
+    },
+    architectureProfile: {
+      readLatency: '8–18 ms (Edge Hit)',
+      writeLatency: '150 ms (Surrogate-Key Purge)',
+      throughputCeiling: '100+ Tbps globally',
+      stateFootprint: 'SSD/NVMe edge PoP caches',
+      blastRadius: 'Misconfigured Vary/Set-Cookie breaks cache hit ratio and floods origin with 100% traffic.',
+      scaleBenchmark: '95%+ edge offload · 150ms Fastly purge',
+    },
+    glossary: {
+      'PoP (Point of Presence)': 'Edge datacenter located near end-users that terminates TLS and serves cached responses.',
+      'Origin Shield': 'Centralized intermediate caching tier that collapses duplicate misses across global PoPs.',
+      'stale-while-revalidate': 'HTTP Cache-Control directive serving an expired copy instantly while refreshing asynchronously.',
+      'Surrogate-Key': 'Logical tag attached to cached objects allowing instant grouped invalidation across all PoPs.',
+    },
+    feynmanPrompt:
+      'Explain why Origin Shield + content-hashed URLs together eliminate both cold-miss stampedes and manual cache purges.',
     keyTakeaways: [
       'Pull CDNs fetch from origin on first miss and cache according to Cache-Control headers.',
       'Origin Shield acts as a regional L2 cache between global PoPs and your origin server, preventing N-PoP stampedes.',
@@ -440,16 +680,30 @@ export const module1Lessons: ConceptLesson[] = [
         ],
       },
     ],
-    codeBlueprint: {
-      title: 'CDN Edge + Origin Shield Cache-Control Headers',
-      language: 'http',
-      caption: 'Serve stale responses immediately for 5 minutes while refreshing asynchronously in the background; shield origin with Surrogate-Control.',
-      code: `HTTP/1.1 200 OK
+    codeBlueprints: [
+      {
+        title: 'CDN Edge + Origin Shield Headers',
+        language: 'http',
+        caption: 'Serve stale responses immediately for 5 minutes while refreshing asynchronously; shield origin with Surrogate-Key.',
+        code: `HTTP/1.1 200 OK
 Cache-Control: public, max-age=60, stale-while-revalidate=300, stale-if-error=86400
 CDN-Cache-Control: max-age=600
 Surrogate-Key: catalog-v2 product-4821
 ETag: "8f3a1c92e4"`,
-    },
+      },
+      {
+        title: 'Targeted Surrogate-Key Purge',
+        language: 'TypeScript',
+        caption: 'Invalidate only modified catalog items across all global PoPs without purging unrelated assets.',
+        code: `export async function purgeProductCache(productId: string, apiToken: string) {
+  await fetch("https://api.cdn.example.com/purge", {
+    method: "POST",
+    headers: { Authorization: \`Bearer \${apiToken}\`, "Content-Type": "application/json" },
+    body: JSON.stringify({ tags: [\`product-\${productId}\`] }),
+  });
+}`,
+      },
+    ],
     tradeOffs: [
       {
         approach: 'Immutable Content-Hashed URLs',

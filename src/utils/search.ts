@@ -31,6 +31,14 @@ export function searchAllTracks(query: string, tracks: Track[]): SearchResultIte
       if (lesson.mentalModel.toLowerCase().includes(q)) score += 4;
       if (lesson.everydayAnalogy?.title.toLowerCase().includes(q)) score += 4;
       if (lesson.beginnerSummary?.toLowerCase().includes(q)) score += 3;
+      if (
+        lesson.glossary &&
+        Object.entries(lesson.glossary).some(
+          ([term, def]) => term.toLowerCase().includes(q) || def.toLowerCase().includes(q)
+        )
+      ) {
+        score += 5;
+      }
       if (moduleTitle.toLowerCase().includes(q)) score += 3;
       if (track.shortTitle.toLowerCase().includes(q) || track.title.toLowerCase().includes(q)) score += 3;
       if (

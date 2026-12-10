@@ -26,6 +26,8 @@ import { LessonNotes } from '@/components/lesson/LessonNotes';
 import { EverydayAnalogyCard } from '@/components/lesson/EverydayAnalogyCard';
 import { PredictFirstChallenge } from '@/components/lesson/PredictFirstChallenge';
 import { ComplexityCard } from '@/components/lesson/ComplexityCard';
+import { ArchitectureProfileCard } from '@/components/lesson/ArchitectureProfileCard';
+import { InterviewBlueprintCard } from '@/components/lesson/InterviewBlueprintCard';
 import { LearningFlowStepper } from '@/components/lesson/LearningFlowStepper';
 
 const Hardware3DStage = lazy(() =>
@@ -327,6 +329,10 @@ export const LessonPage: React.FC = () => {
 
             {lesson.complexity && <ComplexityCard complexity={lesson.complexity} />}
 
+            {lesson.architectureProfile && (
+              <ArchitectureProfileCard profile={lesson.architectureProfile} />
+            )}
+
             {/* 2. Predict-Before-You-Run Challenge */}
             {lesson.predictPrompt && (
               <PredictFirstChallenge lessonSlug={lesson.slug} predict={lesson.predictPrompt} />
@@ -488,6 +494,10 @@ export const LessonPage: React.FC = () => {
                   />
                 )}
 
+                {lesson.interviewBlueprint && (
+                  <InterviewBlueprintCard blueprint={lesson.interviewBlueprint} />
+                )}
+
                 {/* Trade-Off Matrix */}
                 <section id="trade-offs" className="mt-10 space-y-3">
                   <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -617,6 +627,14 @@ export const LessonPage: React.FC = () => {
                   Complexity Cheat Sheet
                 </a>
               )}
+              {lesson.architectureProfile && (
+                <a
+                  href="#architecture-profile"
+                  className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+                >
+                  Scale &amp; Latency Profile
+                </a>
+              )}
               {lesson.predictPrompt && (
                 <a
                   href="#predict-first"
@@ -655,6 +673,14 @@ export const LessonPage: React.FC = () => {
                   className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
                 >
                   Code Blueprints
+                </a>
+              )}
+              {showFullDetails && lesson.interviewBlueprint && (
+                <a
+                  href="#interview-blueprint"
+                  className="block font-semibold text-indigo-600 dark:text-indigo-400"
+                >
+                  Interview Playbook
                 </a>
               )}
               {showFullDetails && (
