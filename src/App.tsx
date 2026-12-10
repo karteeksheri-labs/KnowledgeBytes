@@ -1,5 +1,6 @@
 import React from 'react';
 import { databaseTrack } from '@/data/databaseTrack';
+import { systemDesignTrack } from '@/data/systemDesignTrack';
 import { Link, BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { LearningProvider } from './context/LearningContext';
 import { TopNav } from './components/layout/TopNav';
@@ -62,7 +63,7 @@ export const AppShell: React.FC = () => {
               Data Structures &amp; Algorithms (28 Labs)
             </Link>
             <Link to="/courses/system-design" className="block hover:text-[var(--accent-primary)]">
-              System Design (18 Labs)
+              System Design ({systemDesignTrack.lessons.length} Labs)
             </Link>
             <Link to="/courses/computer-hardware" className="block hover:text-[var(--accent-primary)]">
               Computer Hardware 3D (12 Labs)
