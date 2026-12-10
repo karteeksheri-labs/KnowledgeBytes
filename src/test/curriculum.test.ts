@@ -3,11 +3,14 @@ import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
   it('contains seven active tracks with globally unique lessons and simulators', () => {
-    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 18, 12, 12, 12, 12, 8]);
+    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 18, 12, 12, 12, 12, 11]);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(102);
+    expect(allLessons).toHaveLength(105);
 
-    expect(ALL_TRACKS.find(t => t.slug === 'database-internals')?.modules).toHaveLength(4);
+    const database = ALL_TRACKS.find(t => t.slug === 'database-internals')!;
+    expect(database.modules).toHaveLength(4);
+    expect(database.lessons.map(l => l.order)).toEqual(Array.from({ length: 11 }, (_, i) => i + 1));
+    expect(database.lessons.at(-1)?.slug).toBe('db-recovery');
     for (const track of ALL_TRACKS.slice(4, 6)) {
       expect(track.modules).toHaveLength(5);
       expect(track.lessons.map(l => l.order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));

@@ -3,7 +3,7 @@ import { databaseActivities } from './activities';
 const lesson = lessonFactory(databaseActivities, 'Database Internals');
 
 export const planningLessons = [
-  lesson('db-planning', 5, 'Intermediate', {
+  lesson('db-planning', 7, 'Intermediate', {
     id:'db-scans', title:'Selectivity, index scans & sequential scans', subtitle:'Change the estimated match rate and watch the preferred access path switch.',
     intuition:'Fetching a few records by address saves work. Fetching most of them in disk order can cost less.',
     model:'A cost-based optimizer estimates how many rows qualify, then compares the work of scanning the table with using an index and fetching matching rows.',
@@ -26,7 +26,7 @@ export const planningLessons = [
     ],
     code:{title:'Read a query plan',language:'SQL',caption:'Use a read-only query to compare the estimated row count with the actual output.',code:'EXPLAIN (ANALYZE, BUFFERS)\nSELECT id FROM orders WHERE state = \'open\';'},
   }),
-  lesson('db-planning', 6, 'Intermediate', {
+  lesson('db-planning', 8, 'Intermediate', {
     id:'db-joins', title:'Join algorithms & cost estimates', subtitle:'Compare indexed probes, a hash build, and a merge over ordered inputs.',
     intuition:'Two lists can be matched by repeated lookup, by building a directory, or by walking both lists in sorted order.',
     model:'Several physical join algorithms can implement one equality query. The planner compares their setup and per-row costs using estimated input sizes and ordering.',

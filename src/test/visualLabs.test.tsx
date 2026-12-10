@@ -27,7 +27,8 @@ describe('Guided visual lab controls', () => {
       expect(control).toHaveValue(String(scenario.target));
       expect(screen.getByRole('img')).toHaveAccessibleName();
     }
-    expect(screen.getByText(/3\/3 completed/)).toBeInTheDocument();
+    const count = activity.scenarios.length;
+    expect(screen.getByText(new RegExp(count + '/' + count + ' completed'))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByRole('slider')).toHaveValue(String(activity.initial));
     expect(options.getByRole('button', { name: activity.scenarios[0].label })).toHaveAttribute('aria-pressed', 'true');

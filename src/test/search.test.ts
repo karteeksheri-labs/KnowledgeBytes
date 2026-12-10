@@ -9,9 +9,12 @@ describe('searchLessons & searchAllTracks', () => {
     expect(results).toHaveLength(18);
   });
 
-  it('returns all 102 lessons across tracks when query is empty and finds cross-track concepts', () => {
-    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(102);
+  it('returns all 105 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(105);
 
+    expect(searchAllTracks('Write skew', ALL_TRACKS)[0].lesson.slug).toBe('db-isolation');
+    expect(searchAllTracks('Buffer frame', ALL_TRACKS)[0].lesson.slug).toBe('db-buffers');
+    expect(searchAllTracks('Page split', ALL_TRACKS).some(hit => hit.lesson.slug === 'db-btree')).toBe(true);
     expect(searchAllTracks('Page LSN', ALL_TRACKS)[0].lesson.slug).toBe('db-recovery');
     expect(searchAllTracks('NUMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-locality');
     expect(searchAllTracks('High Performance Computing', ALL_TRACKS)).toHaveLength(12);

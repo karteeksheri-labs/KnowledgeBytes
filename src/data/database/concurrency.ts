@@ -46,7 +46,7 @@ export const concurrencyLessons = [
       ['What follows when the old snapshot exits?','The horizon can advance','Every file must shrink immediately','Commit order reverses','Reclamation can consider versions previously protected by that snapshot.'],
     ],
   }),
-  lesson('db-locking', 3, 'Foundational', {
+  lesson('db-locking', 4, 'Foundational', {
     id:'db-locks', title:'Row locks & compatibility', subtitle:'Step through shared locks, conflicting updates, and release at commit.',
     intuition:'Two readers can reserve a row for reading, but an exclusive update must wait for incompatible reservations to clear.',
     model:'A lock manager grants compatible modes on the same object. An incompatible request waits until conflicting holders release their locks.',
@@ -67,7 +67,7 @@ export const concurrencyLessons = [
       ['Which database object is contested here?','One row','The WAL file','The CPU scheduler','The example models a lock on row R.'],
     ],
   }),
-  lesson('db-locking', 4, 'Intermediate', {
+  lesson('db-locking', 5, 'Intermediate', {
     id:'db-deadlock', title:'Deadlocks & transaction retries', subtitle:'Find a wait cycle, avoid it with consistent row order, or release it by rolling back a victim.',
     intuition:'Two transactions can each hold the one row the other needs next.',
     model:'A wait-for edge points from a blocked transaction to the holder it needs. In this single-owner example, a cycle requires intervention.',

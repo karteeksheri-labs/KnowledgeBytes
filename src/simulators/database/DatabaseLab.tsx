@@ -4,6 +4,10 @@ import { VisualLab } from '@/components/lab/VisualLab';
 import type { FrameBuilder } from '../hpc/diagram';
 import { deadlock, joins, locks, mvcc, recovery, scans, vacuum, wal } from './frames';
 
+import { btree } from './indexFrames';
+import { buffer } from './bufferFrames';
+import { isolation } from './isolationFrames';
+
 const frames: Record<DatabaseLabId, FrameBuilder> = {
   'db-mvcc': mvcc,
   'db-vacuum': vacuum,
@@ -13,6 +17,9 @@ const frames: Record<DatabaseLabId, FrameBuilder> = {
   'db-joins': joins,
   'db-wal': wal,
   'db-recovery': recovery,
+  'db-btree': btree,
+  'db-buffers': buffer,
+  'db-isolation': isolation,
 };
 
 export default function DatabaseLab({ lesson }: { lesson: ConceptLesson }) {

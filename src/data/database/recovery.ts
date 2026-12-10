@@ -3,7 +3,7 @@ import { databaseActivities } from './activities';
 const lesson = lessonFactory(databaseActivities, 'Database Internals');
 
 export const recoveryLessons = [
-  lesson('db-durability', 7, 'Intermediate', {
+  lesson('db-durability', 10, 'Intermediate', {
     id:'db-wal', title:'Write-ahead logging & durable commit', subtitle:'Crash between a buffered log record, a durable commit, and a data-page write.',
     intuition:'Persist the instructions for a change before relying on the rewritten page.',
     model:'Write-ahead logging requires the corresponding log records to reach stable storage before a dirty page can be persisted. A synchronous commit waits for its log commit record to be durable.',
@@ -24,7 +24,7 @@ export const recoveryLessons = [
       ['What is lost by a crash immediately after the asynchronous acknowledgment shown?','The buffered update to 120','Every change before the checkpoint','The older durable value of 100','The new transaction is still in volatile state.'],
     ],
   }),
-  lesson('db-durability', 8, 'Advanced', {
+  lesson('db-durability', 11, 'Advanced', {
     id:'db-recovery', title:'Capstone · Checkpoint and redo recovery', subtitle:'Recover two pages and use their log sequence numbers to distinguish missing and already-applied updates.',
     intuition:'Start from the saved pages and replay the durable instructions that they still need.',
     model:'A checkpoint establishes a recovery starting point. A redo pass compares update and page log sequence numbers so repeated recovery can reproduce the committed state.',

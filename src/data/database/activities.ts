@@ -36,6 +36,22 @@ export const databaseActivities = {
     ['Buffered commit', 3, 'A commit queued in memory can disappear before a log flush.'],
     ['Already on disk', 5, 'The data page already includes the logged change, so redo can skip it.'],
   ]),
+  'db-isolation': activity('Isolation anomalies side by side', 'Schedule step', 0, 5, 1, [
+    ['Dirty read', 4, 'The weaker reader had observed 120, but the writer rolled it back.'],
+    ['Nonrepeatable read', 5, 'The same row changes under Read Committed and remains 100 under Repeatable Read.'],
+    ['Phantom read', 5, 'A fresh predicate match includes C only under Read Committed.'],
+    ['Write skew', 5, 'Both disjoint writes leave zero doctors on call at Repeatable Read. Serializable aborts one transaction.'],
+  ]),
+  'db-btree': activity('B-tree page explorer', 'Operation step', 0, 4, 1, [
+    ['Point lookup', 3, 'The root routes 50 to the right leaf. Only that leaf needs to be searched.'],
+    ['Range scan', 4, 'The right sibling link extends the range from 30 to 40 and 50.'],
+    ['Insert and split', 4, 'A new leaf appears and 30 becomes a separator in the root.'],
+  ]),
+  'db-buffers': activity('Buffer pool simulator', 'Trace step', 0, 6, 2, [
+    ['LRU reuse', 6, 'Page A survives the miss on D and is a hit on its final access.'],
+    ['FIFO reuse', 6, 'The hit on A did not change its load order. D displaced A, so the final A must reload.'],
+    ['Dirty eviction', 6, 'After WAL sync the retry writes A back and reuses its frame for D.'],
+  ]),
   'db-recovery': activity('Capstone · Redo from a checkpoint', 'Records scanned', 0, 5, 1, [
     ['No page flush', 5, 'Both committed updates are redone from the durable log.'],
     ['Page A persisted', 5, 'The page LSN lets recovery skip A while it redoes B.'],
