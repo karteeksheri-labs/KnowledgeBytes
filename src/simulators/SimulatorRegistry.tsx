@@ -1,12 +1,46 @@
 import React, { Suspense, lazy } from 'react';
 import type { ConceptLesson, SimulatorId } from '@/types/course';
 
+const databaseLab = lazy(() => import('./database/DatabaseLab'));
+const systemsLab = lazy(() => import('./systems/SystemsLab'));
 const hpcLab = lazy(() => import('./hpc/HpcLab'));
 
 const SIMULATOR_MAP: Record<
   SimulatorId,
   React.LazyExoticComponent<React.FC<{ lesson: ConceptLesson }>>
 > = {
+  'db-mvcc': databaseLab,
+  'db-vacuum': databaseLab,
+  'db-locks': databaseLab,
+  'db-deadlock': databaseLab,
+  'db-scans': databaseLab,
+  'db-joins': databaseLab,
+  'db-wal': databaseLab,
+  'db-recovery': databaseLab,
+  'os-syscall': systemsLab,
+  'os-process': systemsLab,
+  'os-schedule': systemsLab,
+  'os-lock': systemsLab,
+  'os-deadlock': systemsLab,
+  'os-translate': systemsLab,
+  'os-replace': systemsLab,
+  'os-cow': systemsLab,
+  'os-file': systemsLab,
+  'os-journal': systemsLab,
+  'os-pipe': systemsLab,
+  'os-workload': systemsLab,
+  'ai-tokens': systemsLab,
+  'ai-weights': systemsLab,
+  'ai-pages': systemsLab,
+  'ai-prefix': systemsLab,
+  'ai-tensor': systemsLab,
+  'ai-pipeline': systemsLab,
+  'ai-gradient': systemsLab,
+  'ai-state': systemsLab,
+  'ai-batch': systemsLab,
+  'ai-draft': systemsLab,
+  'ai-index': systemsLab,
+  'ai-serve': systemsLab,
   'hpc-cluster': hpcLab,
   'hpc-queue': hpcLab,
   'hpc-scaling': hpcLab,

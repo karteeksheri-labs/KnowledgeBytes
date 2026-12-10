@@ -1,6 +1,13 @@
+import type { DatabaseLabId } from '@/data/database/activities';
 import type { HpcLabId } from '@/data/hpc/activities';
 
+import type { OsLabId } from '@/data/operatingSystems/activities';
+import type { InferenceLabId } from '@/data/inference/activities';
+
 export type SimulatorId =
+  | DatabaseLabId
+  | OsLabId
+  | InferenceLabId
   | HpcLabId
   | 'estimation'
   | 'scaling'

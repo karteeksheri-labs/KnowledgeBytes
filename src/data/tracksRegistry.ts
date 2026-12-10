@@ -1,12 +1,14 @@
 import type { ConceptLesson, Track } from '@/types/course';
 import { dsaTrack } from './dsaTrack';
-import { systemDesignTrack, upcomingTracks } from './systemDesignTrack';
+import { systemDesignTrack } from './systemDesignTrack';
 import { computerHardwareTrack } from './computerHardwareTrack';
 import { hpcTrack } from './hpcTrack';
+import { operatingSystemsTrack } from './operatingSystemsTrack';
+import { inferenceTrack } from './inferenceTrack';
 
-export const ALL_TRACKS: Track[] = [dsaTrack, systemDesignTrack, computerHardwareTrack, hpcTrack];
+import { databaseTrack } from './databaseTrack';
 
-export { upcomingTracks };
+export const ALL_TRACKS: Track[] = [dsaTrack, systemDesignTrack, computerHardwareTrack, hpcTrack, operatingSystemsTrack, inferenceTrack, databaseTrack];
 
 export function getTrackBySlug(slug: string): Track | undefined {
   return ALL_TRACKS.find((t) => t.slug === slug);

@@ -34,7 +34,7 @@ function renderAt(initialPath: string) {
 }
 
 describe('KnowledgeBytes Multi-Course App integration', () => {
-  it('renders HomePage with 4 courses, interactive hero tabs, and theme toggle', () => {
+  it('renders HomePage with 7 courses, interactive hero tabs, and theme toggle', () => {
     renderAt('/');
     expect(screen.getByText(/Data Structures & Algorithms: Visual Mastery/i)).toBeInTheDocument();
     expect(screen.getByText(/Computer Hardware: 3D Component Architecture/i)).toBeInTheDocument();
@@ -52,11 +52,25 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('opens Courses dropdown switcher to list all 4 tracks', () => {
+  it('opens Courses dropdown switcher to list all 7 tracks', () => {
     renderAt('/');
     const switcher = screen.getByRole('button', { name: /Switch course/i });
     fireEvent.click(switcher);
-    expect(screen.getByText(/Active Interactive Courses \(4\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active Interactive Courses \(7\)/i)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['database-internals', 'Database Internals', 'Databases', 'Group commit', 'Write-ahead logging & durable commit', 'WAL durability and crash points'],
+    ['operating-systems', 'Operating Systems', 'OS', 'Copy-on-write', 'Fork & copy-on-write', 'Fork and copy-on-write'],
+    ['distributed-ai-infra', 'Distributed AI & Inference Systems', 'Distributed AI', 'Speculative decoding', 'Speculative decoding & verification', 'Speculative token verifier'],
+  ])('opens a glossary-linked lab in %s', async (slug, title, shortTitle, term, lesson, lab) => {
+    renderAt('/courses/' + slug);
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    fireEvent.click(screen.getByText(shortTitle + ' terminology'));
+    const input = screen.getByRole('searchbox', { name: 'Search ' + shortTitle + ' terminology' });
+    fireEvent.change(input, { target: { value: term } });
+    fireEvent.click(within(input.closest('details')!).getByRole('link', { name: lesson + ' →' }));
+    expect(await screen.findByRole('region', { name: 'Interactive Lab: ' + lab })).toBeInTheDocument();
   });
 
   it('opens an HPC lab from a glossary search and verifies a guided experiment', async () => {

@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
-  it('contains DSA (28), System Design (18), Computer Hardware (12), and HPC (12) with 70 unique ids, slugs, and simulatorIds', () => {
-    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 18, 12, 12]);
+  it('contains seven active tracks with globally unique lessons and simulators', () => {
+    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 18, 12, 12, 12, 12, 8]);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(70);
+    expect(allLessons).toHaveLength(102);
+
+    expect(ALL_TRACKS.find(t => t.slug === 'database-internals')?.modules).toHaveLength(4);
+    for (const track of ALL_TRACKS.slice(4, 6)) {
+      expect(track.modules).toHaveLength(5);
+      expect(track.lessons.map(l => l.order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    }
 
     const ids = new Set(allLessons.map((l) => l.id));
     const slugs = new Set(allLessons.map((l) => l.slug));

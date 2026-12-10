@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -16,9 +16,11 @@ import {
   Terminal,
   Zap,
 } from 'lucide-react';
-import { ALL_TRACKS, getTrackBySlug, upcomingTracks } from '@/data/tracksRegistry';
+import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { ClusterPreview } from '@/components/hpc/ClusterPreview';
 import { useLearning } from '@/context/LearningContext';
+
+const SystemsPreview = lazy(() => import('@/components/lesson/SystemsPreview'));
 
 const HERO_ARRAY = [4, 9, 14, 19, 23, 28, 35, 42, 51, 64, 77, 88];
 
@@ -51,7 +53,7 @@ const LEARNING_PILLARS = [
 
 export const HomePage: React.FC = () => {
   const { progress, currentStreakDays, todayActions, dailyGoal, dueCardSlugs } = useLearning();
-  const [heroTab, setHeroTab] = useState<'dsa' | 'sd' | 'hw' | 'hpc'>('dsa');
+  const [heroTab, setHeroTab] = useState<'dsa' | 'sd' | 'hw' | 'hpc' | 'os' | 'ai' | 'db'>('dsa');
   const [heroTarget, setHeroTarget] = useState<number>(64);
   const [heroDemoMode, setHeroDemoMode] = useState<'CP' | 'AP'>('CP');
   const [heroCut, setHeroCut] = useState(false);
@@ -110,7 +112,7 @@ export const HomePage: React.FC = () => {
 
             <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
               Master <strong>Data Structures &amp; Algorithms</strong> from absolute zero,{' '}
-              <strong>System Design</strong> at scale, <strong>3D Computer Hardware</strong>, and <strong>High Performance Computing</strong>{' '}
+              <strong>System Design</strong> at scale, <strong>3D Computer Hardware</strong>, <strong>High Performance Computing</strong>, <strong>Operating Systems</strong>, <strong>Distributed AI</strong>, and <strong>Database Internals</strong>{' '}
               through everyday analogies, live step-by-step visualizers, and spaced repetition.
             </p>
 
@@ -165,13 +167,16 @@ export const HomePage: React.FC = () => {
                 <Terminal className="h-3.5 w-3.5 text-violet-500" />
                 <span className="font-mono text-[11px] font-bold">TRY IT LIVE · ZERO SIGNUP</span>
               </div>
-              <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-bold">
+              <div className="flex flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-bold">
                 {(
                   [
                     { id: 'dsa', label: 'DSA Race' },
                     { id: 'sd', label: 'CAP Lab' },
                     { id: 'hw', label: 'CPU Pipeline' },
                     { id: 'hpc', label: 'HPC Cluster' },
+                    { id: 'os', label: 'CPU Scheduler' },
+                    { id: 'ai', label: 'KV Cache' },
+                    { id: 'db', label: 'MVCC' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -190,6 +195,9 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
+            {(heroTab === 'os' || heroTab === 'ai' || heroTab === 'db') && <Suspense fallback={<p className="p-5 text-sm">Loading preview…</p>}>
+              <SystemsPreview key={heroTab} course={heroTab === 'os' ? 'operating-systems' : heroTab === 'ai' ? 'distributed-ai-infra' : 'database-internals'} compact/>
+            </Suspense>}
             {heroTab === 'hpc' && <div className="bg-lab-grid p-5"><ClusterPreview /></div>}
             {heroTab === 'dsa' && (
               <div className="bg-lab-grid p-5 space-y-4">
@@ -545,26 +553,6 @@ export const HomePage: React.FC = () => {
             })}
           </div>
 
-          {/* Upcoming Tracks */}
-          <div className="grid gap-4 sm:grid-cols-2 pt-2">
-            {upcomingTracks.map((t) => (
-              <div
-                key={t.id}
-                className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/70 p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--text-muted)]">
-                    UPCOMING COURSE TRACK
-                  </span>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    {t.modulesCount} modules planned
-                  </span>
-                </div>
-                <h3 className="mt-2.5 text-base font-bold text-[var(--text-primary)]">{t.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{t.tagline}</p>
-              </div>
-            ))}
-          </div>
         </section>
       </div>
     </div>

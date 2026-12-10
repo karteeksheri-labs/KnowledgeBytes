@@ -14,7 +14,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useLearning } from '@/context/LearningContext';
-import { ALL_TRACKS, getTrackBySlug, upcomingTracks } from '@/data/tracksRegistry';
+import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { isCardDue } from '@/utils/spacedRepetition';
 
 export const TopNav: React.FC = () => {
@@ -109,7 +109,7 @@ export const TopNav: React.FC = () => {
             </button>
 
             {coursesOpen && (
-              <div className="absolute left-0 mt-2 w-84 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-2xl z-50">
+              <div className="fixed left-3 right-3 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:absolute sm:left-0 sm:right-auto sm:w-84 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-2xl z-50">
                 <div className="px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Active Interactive Courses ({ALL_TRACKS.length})
                 </div>
@@ -175,21 +175,6 @@ export const TopNav: React.FC = () => {
                   })}
                 </div>
 
-                <div className="mt-2 border-t border-[var(--border-subtle)] pt-2 px-2.5 pb-1">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Coming Soon
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {upcomingTracks.map((ut) => (
-                      <span
-                        key={ut.id}
-                        className="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]"
-                      >
-                        {ut.title}
-                      </span>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
           </div>

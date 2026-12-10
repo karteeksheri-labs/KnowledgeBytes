@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ClusterPreview } from '@/components/hpc/ClusterPreview';
-import { CourseGlossary } from '@/components/hpc/CourseGlossary';
+import { CourseGlossary } from '@/components/lesson/CourseGlossary';
 import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
 import {
@@ -20,6 +20,8 @@ import {
   getRecommendedNextLesson,
   isCardDue,
 } from '@/utils/spacedRepetition';
+
+const SystemsPreview = lazy(() => import('@/components/lesson/SystemsPreview'));
 
 export const CoursePage: React.FC = () => {
   const { trackSlug } = useParams<{ trackSlug?: string }>();
@@ -171,6 +173,12 @@ export const CoursePage: React.FC = () => {
           </div>
         )}
 
+        {(track.id === 'operating-systems' || track.id === 'distributed-ai-infra' || track.id === 'database-internals') && (
+          <Suspense fallback={<p className="mt-4 text-sm">Loading interactive preview…</p>}>
+            <SystemsPreview key={track.id} course={track.id}/>
+          </Suspense>
+        )}
+
         {/* ZPD Recommended Next Banner + Learning Depth Toggle */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.05] px-4 py-3">
           <div className="flex items-center gap-2.5 text-xs">
@@ -212,7 +220,7 @@ export const CoursePage: React.FC = () => {
           </div>
         </div>
 
-        {track.id === 'high-performance-computing' && <div className="mt-4"><CourseGlossary track={track}/></div>}
+        {track.lessons.some(lesson => lesson.glossary) && <div className="mt-4"><CourseGlossary key={track.id} track={track}/></div>}
 
         {/* Mastery Analytics Strip */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

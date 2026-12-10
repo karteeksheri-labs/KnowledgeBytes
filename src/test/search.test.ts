@@ -9,11 +9,15 @@ describe('searchLessons & searchAllTracks', () => {
     expect(results).toHaveLength(18);
   });
 
-  it('returns all 70 lessons across tracks when query is empty and finds cross-track concepts', () => {
-    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(70);
+  it('returns all 102 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(102);
 
+    expect(searchAllTracks('Page LSN', ALL_TRACKS)[0].lesson.slug).toBe('db-recovery');
     expect(searchAllTracks('NUMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-locality');
     expect(searchAllTracks('High Performance Computing', ALL_TRACKS)).toHaveLength(12);
+
+    expect(searchAllTracks('PagedAttention', ALL_TRACKS)[0].lesson.slug).toBe('ai-pages');
+    expect(searchAllTracks('Round robin', ALL_TRACKS).some(hit => hit.lesson.slug === 'os-schedule')).toBe(true);
 
     const raftResults = searchAllTracks('Raft', ALL_TRACKS);
     expect(raftResults[0].lesson.slug).toBe('raft-consensus-leader-election');

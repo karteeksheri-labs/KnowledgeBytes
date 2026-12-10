@@ -87,21 +87,6 @@ export const systemDesignTrack: Track = {
   ],
 };
 
-export const upcomingTracks = [
-  {
-    id: 'database-internals',
-    title: 'Database Internals',
-    tagline: 'MVCC, lock managers, query planners, and WAL recovery.',
-    modulesCount: 4,
-  },
-  {
-    id: 'distributed-ai-infra',
-    title: 'Distributed AI & Inference Systems',
-    tagline: 'KV-cache paging, continuous batching, GPU parallelism & vector indexes.',
-    modulesCount: 5,
-  },
-];
-
 export function getLessonBySlug(slug: string) {
   return systemDesignTrack.lessons.find((l) => l.slug === slug);
 }
