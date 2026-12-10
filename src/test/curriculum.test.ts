@@ -2,21 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
-  it('contains System Design (18 lessons) and Computer Hardware (12 lessons) with unique ids, slugs, and simulatorIds', () => {
-    expect(ALL_TRACKS).toHaveLength(2);
+  it('contains DSA (28), System Design (18), and Computer Hardware (12) with 58 unique ids, slugs, and simulatorIds', () => {
+    expect(ALL_TRACKS).toHaveLength(3);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(30);
+    expect(allLessons).toHaveLength(58);
 
     const ids = new Set(allLessons.map((l) => l.id));
     const slugs = new Set(allLessons.map((l) => l.slug));
     const sims = new Set(allLessons.map((l) => l.simulatorId));
 
-    expect(ids.size).toBe(30);
-    expect(slugs.size).toBe(30);
-    expect(sims.size).toBe(30);
+    expect(ids.size).toBe(58);
+    expect(slugs.size).toBe(58);
+    expect(sims.size).toBe(58);
   });
 
-  it('every lesson across all tracks has valid modules, 3 experiments, trade-offs, and 3 valid quiz questions', () => {
+  it('every lesson across all tracks has valid modules, 3+ experiments, trade-offs, and 3 valid quiz questions', () => {
     for (const track of ALL_TRACKS) {
       const moduleIds = new Set(track.modules.map((m) => m.id));
       for (const lesson of track.lessons) {
@@ -31,6 +31,25 @@ describe('KnowledgeBytes multi-course curriculum integrity', () => {
           expect(q.correctIndex).toBeLessThan(q.options.length);
         }
       }
+    }
+  });
+
+  it('every DSA lesson defines learning-science fields (analogy, predict prompt, complexity, code blueprints, feynman prompt)', () => {
+    const dsaTrack = ALL_TRACKS.find((t) => t.slug === 'dsa');
+    expect(dsaTrack).toBeDefined();
+    expect(dsaTrack!.modules).toHaveLength(8);
+    expect(dsaTrack!.lessons).toHaveLength(28);
+
+    for (const lesson of dsaTrack!.lessons) {
+      expect(lesson.everydayAnalogy).toBeDefined();
+      expect(lesson.everydayAnalogy!.mapping.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.predictPrompt).toBeDefined();
+      expect(lesson.predictPrompt!.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(lesson.predictPrompt!.correctIndex).toBeLessThan(lesson.predictPrompt!.options.length);
+      expect(lesson.complexity).toBeDefined();
+      expect(lesson.feynmanPrompt).toBeTruthy();
+      expect(lesson.beginnerSummary).toBeTruthy();
+      expect(lesson.codeBlueprints?.length).toBeGreaterThanOrEqual(2);
     }
   });
 

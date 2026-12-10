@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Link, BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { LearningProvider } from './context/LearningContext';
 import { TopNav } from './components/layout/TopNav';
 import { CommandPalette } from './components/layout/CommandPalette';
@@ -33,17 +33,61 @@ export const AppShell: React.FC = () => {
           <Route path="/courses/:trackSlug/review" element={<FlashcardReviewPage />} />
           <Route path="/courses/:trackSlug/explore-3d" element={<HardwareExplorer3DPage />} />
 
+          {/* Global Interleaved Spaced-Repetition Queue */}
+          <Route path="/review" element={<FlashcardReviewPage />} />
+
           {/* Backwards-Compatible Redirects */}
           <Route path="/system-design" element={<Navigate to="/courses/system-design" replace />} />
           <Route path="/system-design/:slug" element={<LegacySystemDesignLessonRedirect />} />
           <Route path="/graph" element={<Navigate to="/courses/system-design/graph" replace />} />
-          <Route path="/review" element={<Navigate to="/courses/system-design/review" replace />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-6 text-center text-xs text-[var(--text-muted)]">
-        KnowledgeBytes · Visual Interactive Engineering Database · Built for static GitHub Pages
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-10 text-xs text-[var(--text-muted)]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
+          <div className="space-y-2">
+            <div className="text-sm font-extrabold text-[var(--text-primary)]">KnowledgeBytes Studio</div>
+            <p className="leading-relaxed">
+              Visual-first CS &amp; Engineering platform modeled on human cognitive science:
+              analogies first, live step-traces, and SM-2 spaced repetition.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              Courses
+            </div>
+            <Link to="/courses/dsa" className="block hover:text-[var(--accent-primary)]">
+              Data Structures &amp; Algorithms (28 Labs)
+            </Link>
+            <Link to="/courses/system-design" className="block hover:text-[var(--accent-primary)]">
+              System Design (18 Labs)
+            </Link>
+            <Link to="/courses/computer-hardware" className="block hover:text-[var(--accent-primary)]">
+              Computer Hardware 3D (12 Labs)
+            </Link>
+          </div>
+          <div className="space-y-1.5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              Learning Science Tools
+            </div>
+            <Link to="/review" className="block hover:text-[var(--accent-primary)]">
+              SM-2 Interleaved Review Deck
+            </Link>
+            <Link to="/courses/dsa/graph" className="block hover:text-[var(--accent-primary)]">
+              DSA Concept Dependency Graph
+            </Link>
+            <Link to="/courses/computer-hardware/explore-3d" className="block hover:text-[var(--accent-primary)]">
+              Interactive 3D PC Teardown
+            </Link>
+          </div>
+          <div className="space-y-1.5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              Platform
+            </div>
+            <p>Local-first progress storage · Zero accounts required · Keyboard friendly (⌘K, ?)</p>
+          </div>
+        </div>
       </footer>
     </div>
   );

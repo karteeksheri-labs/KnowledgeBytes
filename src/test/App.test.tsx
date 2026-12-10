@@ -26,6 +26,7 @@ function renderAt(initialPath: string) {
           <Route path="/courses/:trackSlug/graph" element={<KnowledgeGraphPage />} />
           <Route path="/courses/:trackSlug/review" element={<FlashcardReviewPage />} />
           <Route path="/courses/:trackSlug/explore-3d" element={<HardwareExplorer3DPage />} />
+          <Route path="/review" element={<FlashcardReviewPage />} />
         </Routes>
       </MemoryRouter>
     </LearningProvider>
@@ -33,21 +34,50 @@ function renderAt(initialPath: string) {
 }
 
 describe('KnowledgeBytes Multi-Course App integration', () => {
-  it('renders HomePage with both active courses and allows toggling theme', () => {
+  it('renders HomePage with 3 courses, interactive hero tabs, and theme toggle', () => {
     renderAt('/');
-    expect(screen.getByText(/Simulate & dissect the system/i)).toBeInTheDocument();
+    expect(screen.getByText(/Data Structures & Algorithms: Visual Mastery/i)).toBeInTheDocument();
     expect(screen.getByText(/Computer Hardware: 3D Component Architecture/i)).toBeInTheDocument();
+
+    // Test interactive hero tabs (DSA -> CAP -> CPU)
+    fireEvent.click(screen.getByRole('button', { name: /CAP Lab/i }));
+    expect(screen.getByText(/CAP PARTITION SIMULATOR/i)).toBeInTheDocument();
 
     const themeBtn = screen.getByLabelText(/Switch to/i);
     fireEvent.click(themeBtn);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('opens Courses dropdown switcher to list all tracks', () => {
+  it('opens Courses dropdown switcher to list all 3 tracks', () => {
     renderAt('/');
     const switcher = screen.getByRole('button', { name: /Switch course/i });
     fireEvent.click(switcher);
-    expect(screen.getByText(/Active Interactive Courses \(2\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active Interactive Courses \(3\)/i)).toBeInTheDocument();
+  });
+
+  it('renders DSA CoursePage with all 8 modules and ZPD recommendation', () => {
+    renderAt('/courses/dsa');
+    expect(
+      screen.getByRole('heading', { name: /Algorithmic Thinking & Math Foundations/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Dynamic Programming Mastery/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Recommended Next \(ZPD\)/i)).toBeInTheDocument();
+  });
+
+  it('renders DSA Binary Search lesson with analogy, predict-first challenge, complexity card, and interactive lab', async () => {
+    renderAt('/courses/dsa/lessons/binary-search-divide-conquer');
+    expect(screen.getByText(/Concrete → Abstract/i)).toBeInTheDocument();
+    expect(screen.getByText(/Predict Before You Run/i)).toBeInTheDocument();
+    expect(screen.getByText(/Speed & Memory Cheat Sheet/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Binary Search Halving vs\. Linear Scan Visualizer/i)
+    ).toBeInTheDocument();
+
+    // Predict-first click reveals explanation
+    fireEvent.click(screen.getByRole('button', { name: /30 comparisons/i }));
+    expect(screen.getByText(/Great intuition!/i)).toBeInTheDocument();
   });
 
   it('renders System Design CoursePage with all 5 modules', () => {
@@ -87,11 +117,20 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
     expect(screen.getByText(/1\/3 completed/i)).toBeInTheDocument();
   });
 
-  it('renders FlashcardReviewPage and flips card', () => {
-    renderAt('/courses/computer-hardware/review');
-    expect(screen.getByText(/Computer Hardware Flashcard Review/i)).toBeInTheDocument();
+  it('renders Global Interleaved SM-2 FlashcardReviewPage and rates cards', () => {
+    renderAt('/review');
+    expect(screen.getByText(/Interleaved SM-2 Flashcard Review/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reveal Answer/i }));
     expect(screen.getByText(/ANSWER \/ MENTAL MODEL/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /\[3\].*Good/i }));
+    expect(screen.getByText(/Reviewed:/i)).toBeInTheDocument();
+  });
+
+  it('renders 8-module DSA KnowledgeGraphPage with clean column headers without trailing commas', () => {
+    renderAt('/courses/dsa/graph');
+    expect(screen.getByText(/How DSA Mastery Concepts Connect/i)).toBeInTheDocument();
+    expect(screen.getByText('3. HASHING')).toBeInTheDocument();
+    expect(screen.queryByText('3. HASHING,')).not.toBeInTheDocument();
   });
 
   it('opens keyboard shortcuts modal when ? is pressed', () => {

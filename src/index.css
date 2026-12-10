@@ -3,39 +3,43 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #faf9f6;
+  --bg-canvas: #faf8f4;
   --bg-surface: #ffffff;
-  --bg-elevated: #f3f4f6;
-  --bg-lab: #f8fafc;
+  --bg-elevated: #f3f1ec;
+  --bg-lab: #f7f6f2;
   --text-primary: #111827;
   --text-secondary: #4b5563;
   --text-muted: #6b7280;
-  --border-subtle: #e5e7eb;
-  --border-strong: #d1d5db;
+  --border-subtle: #e7e5df;
+  --border-strong: #d6d3cb;
   --accent-primary: #2563eb;
   --accent-primary-soft: rgba(37, 99, 235, 0.1);
+  --accent-dsa: #7c3aed;
+  --accent-dsa-soft: rgba(124, 58, 237, 0.1);
   --accent-emerald: #059669;
   --accent-amber: #d97706;
   --accent-crimson: #dc2626;
-  --sim-grid: rgba(15, 23, 42, 0.05);
+  --sim-grid: rgba(15, 23, 42, 0.045);
 }
 
 .dark {
-  --bg-canvas: #0b0f17;
-  --bg-surface: #111827;
-  --bg-elevated: #1a2233;
-  --bg-lab: #0e1420;
-  --text-primary: #f9fafb;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
-  --border-subtle: #1f2937;
-  --border-strong: #374151;
+  --bg-canvas: #070b14;
+  --bg-surface: #0f1624;
+  --bg-elevated: #172033;
+  --bg-lab: #0b111e;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
   --accent-primary: #3b82f6;
-  --accent-primary-soft: rgba(59, 130, 246, 0.14);
+  --accent-primary-soft: rgba(59, 130, 246, 0.15);
+  --accent-dsa: #8b5cf6;
+  --accent-dsa-soft: rgba(139, 92, 246, 0.16);
   --accent-emerald: #10b981;
   --accent-amber: #f59e0b;
   --accent-crimson: #ef4444;
-  --sim-grid: rgba(255, 255, 255, 0.045);
+  --sim-grid: rgba(255, 255, 255, 0.04);
 }
 
 @layer base {
@@ -52,6 +56,19 @@
   .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, Cambria, 'Times New Roman', serif;
 }
 
 .bg-lab-grid {
@@ -60,6 +77,18 @@
     linear-gradient(to right, var(--sim-grid) 1px, transparent 1px),
     linear-gradient(to bottom, var(--sim-grid) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+.bg-hero-glow {
+  background-image:
+    radial-gradient(ellipse 65% 50% at 15% 0%, rgba(124, 58, 237, 0.09), transparent),
+    radial-gradient(ellipse 55% 45% at 88% 12%, rgba(37, 99, 235, 0.09), transparent);
+}
+
+.dark .bg-hero-glow {
+  background-image:
+    radial-gradient(ellipse 65% 50% at 15% 0%, rgba(139, 92, 246, 0.16), transparent),
+    radial-gradient(ellipse 55% 45% at 88% 12%, rgba(59, 130, 246, 0.14), transparent);
 }
 
 .kb-card {

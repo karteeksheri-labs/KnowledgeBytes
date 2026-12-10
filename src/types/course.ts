@@ -28,7 +28,35 @@ export type SimulatorId =
   | 'pcie-lanes'
   | 'psu-rails'
   | 'chassis-airflow'
-  | 'display-io';
+  | 'display-io'
+  | 'dsa-big-o'
+  | 'dsa-bit-manipulation'
+  | 'dsa-math-sieve'
+  | 'dsa-arrays-memory'
+  | 'dsa-two-pointers'
+  | 'dsa-sliding-window'
+  | 'dsa-linked-list'
+  | 'dsa-stacks-queues'
+  | 'dsa-hash-table'
+  | 'dsa-binary-search'
+  | 'dsa-sorting-arena'
+  | 'dsa-linear-sort'
+  | 'dsa-binary-tree'
+  | 'dsa-bst-avl'
+  | 'dsa-heap-pq'
+  | 'dsa-trie'
+  | 'dsa-string-matching'
+  | 'dsa-segment-tree'
+  | 'dsa-fenwick-tree'
+  | 'dsa-probabilistic-ds'
+  | 'dsa-graphs-bfs-dfs'
+  | 'dsa-shortest-paths'
+  | 'dsa-topo-union-find'
+  | 'dsa-mst-flow'
+  | 'dsa-backtracking'
+  | 'dsa-greedy-huffman'
+  | 'dsa-dp-foundations'
+  | 'dsa-dp-classic';
 
 export type Hardware3DModelId =
   | 'full-pc'
@@ -112,6 +140,28 @@ export interface CodeBlueprint {
   code: string;
 }
 
+export interface EverydayAnalogy {
+  title: string;
+  story: string;
+  mapping: Array<{ concept: string; realWorld: string }>;
+}
+
+export interface PredictPrompt {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  reveal: string;
+}
+
+export interface ComplexityProfile {
+  timeBest: string;
+  timeAvg: string;
+  timeWorst: string;
+  space: string;
+  scaleExample?: string;
+  note?: string;
+}
+
 export interface ConceptLesson {
   id: string;
   slug: string;
@@ -124,10 +174,16 @@ export interface ConceptLesson {
   simulatorId: SimulatorId;
   tags: string[];
   mentalModel: string;
+  beginnerSummary?: string;
+  everydayAnalogy?: EverydayAnalogy;
+  predictPrompt?: PredictPrompt;
+  complexity?: ComplexityProfile;
+  feynmanPrompt?: string;
   keyTakeaways: string[];
   experiments: ExperimentStep[];
   sections: LessonSection[];
   codeBlueprint?: CodeBlueprint;
+  codeBlueprints?: CodeBlueprint[];
   hardwareAnatomy?: HardwareAnatomy;
   tradeOffs: TradeOffRow[];
   productionCases: ProductionCase[];

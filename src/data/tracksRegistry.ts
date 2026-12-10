@@ -1,8 +1,9 @@
 import type { ConceptLesson, Track } from '@/types/course';
+import { dsaTrack } from './dsaTrack';
 import { systemDesignTrack, upcomingTracks } from './systemDesignTrack';
 import { computerHardwareTrack } from './computerHardwareTrack';
 
-export const ALL_TRACKS: Track[] = [systemDesignTrack, computerHardwareTrack];
+export const ALL_TRACKS: Track[] = [dsaTrack, systemDesignTrack, computerHardwareTrack];
 
 export { upcomingTracks };
 

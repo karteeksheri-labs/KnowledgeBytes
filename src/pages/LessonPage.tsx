@@ -6,6 +6,8 @@ import {
   ArrowRight,
   Bookmark,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Cpu,
   Info,
@@ -21,6 +23,10 @@ import { ConceptQuiz } from '@/components/lesson/ConceptQuiz';
 import { InlineCodeText } from '@/components/lesson/InlineCodeText';
 import { CodeBlueprint } from '@/components/lesson/CodeBlueprint';
 import { LessonNotes } from '@/components/lesson/LessonNotes';
+import { EverydayAnalogyCard } from '@/components/lesson/EverydayAnalogyCard';
+import { PredictFirstChallenge } from '@/components/lesson/PredictFirstChallenge';
+import { ComplexityCard } from '@/components/lesson/ComplexityCard';
+import { LearningFlowStepper } from '@/components/lesson/LearningFlowStepper';
 
 const Hardware3DStage = lazy(() =>
   import('@/components/hardware3d/Hardware3DStage').then((m) => ({ default: m.Hardware3DStage }))
@@ -29,10 +35,17 @@ const Hardware3DStage = lazy(() =>
 export const LessonPage: React.FC = () => {
   const { trackSlug, slug } = useParams<{ trackSlug?: string; slug?: string }>();
   const navigate = useNavigate();
-  const { progress, toggleLessonComplete, toggleBookmark, setLastVisited, completeExperiment } =
-    useLearning();
+  const {
+    progress,
+    toggleLessonComplete,
+    toggleBookmark,
+    setLastVisited,
+    completeExperiment,
+    setLearningDepth,
+  } = useLearning();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
+  const [showDeepSectionsInBeginner, setShowDeepSectionsInBeginner] = useState(false);
 
   const track = (trackSlug ? getTrackBySlug(trackSlug) : undefined) ?? ALL_TRACKS[0];
   const lesson = slug ? track.lessons.find((l) => l.slug === slug) : track.lessons[0];
@@ -53,10 +66,11 @@ export const LessonPage: React.FC = () => {
 
   useEffect(() => {
     if (lesson) {
-      setLastVisited(lesson.slug);
+      setLastVisited(lesson.slug, track.slug);
+      setShowDeepSectionsInBeginner(false);
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [lesson, setLastVisited]);
+  }, [lesson, track.slug, setLastVisited]);
 
   const currentIdx = lesson ? track.lessons.findIndex((l) => l.slug === lesson.slug) : -1;
   const prevLesson = currentIdx > 0 ? track.lessons[currentIdx - 1] : null;
@@ -96,6 +110,14 @@ export const LessonPage: React.FC = () => {
   const mod = getModuleForTrack(track, lesson.moduleId);
   const isCompleted = progress.completedLessons.includes(lesson.slug);
   const isBookmarked = progress.bookmarks.includes(lesson.slug);
+  const isBeginnerMode = progress.learningDepth === 'beginner';
+  const showFullDetails = !isBeginnerMode || showDeepSectionsInBeginner;
+
+  const experimentsDone = (progress.completedExperiments[lesson.slug] ?? []).length;
+  const quizAnswers = progress.quizAnswers[lesson.slug] ?? {};
+  const quizCorrect = lesson.quiz.filter((q) => quizAnswers[q.id] === q.correctIndex).length;
+  const hasNote = (progress.notes[lesson.slug] ?? '').trim().length > 0;
+  const predicted = progress.predictAnswers[lesson.slug] !== undefined;
 
   const renderSyllabusList = () => (
     <div className="space-y-5">
@@ -141,7 +163,7 @@ export const LessonPage: React.FC = () => {
         aria-hidden="true"
       >
         <div
-          className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500 transition-[width] duration-150"
+          className="h-full bg-gradient-to-r from-violet-500 via-blue-500 to-emerald-500 transition-[width] duration-150"
           style={{ width: `${readProgress}%` }}
         />
       </div>
@@ -166,7 +188,7 @@ export const LessonPage: React.FC = () => {
           </div>
         )}
 
-        <div className="grid gap-8 py-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_200px]">
+        <div className="grid gap-8 py-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_210px]">
           {/* Left Sticky Syllabus Rail */}
           <aside className="hidden lg:block">
             <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
@@ -194,7 +216,33 @@ export const LessonPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Progressive Disclosure Mode Toggle */}
+                  <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setLearningDepth('beginner')}
+                      className={`rounded-md px-2 py-1 cursor-pointer ${
+                        isBeginnerMode
+                          ? 'bg-violet-600 text-white'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      Intuition
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLearningDepth('full')}
+                      className={`rounded-md px-2 py-1 cursor-pointer ${
+                        !isBeginnerMode
+                          ? 'bg-violet-600 text-white'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      Full Depth
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => toggleBookmark(lesson.slug)}
@@ -229,9 +277,23 @@ export const LessonPage: React.FC = () => {
               <p className="text-base leading-relaxed text-[var(--text-secondary)]">
                 {lesson.subtitle}
               </p>
+
+              <LearningFlowStepper
+                hasAnalogy={Boolean(lesson.everydayAnalogy)}
+                hasPredict={Boolean(lesson.predictPrompt)}
+                predicted={predicted}
+                experimentsDone={experimentsDone}
+                experimentsTotal={lesson.experiments.length}
+                hasNote={hasNote}
+                quizCorrect={quizCorrect}
+                quizTotal={lesson.quiz.length}
+              />
             </div>
 
-            {/* Mental Model TL;DR */}
+            {/* 1. Concrete-Before-Abstract Analogy Card */}
+            {lesson.everydayAnalogy && <EverydayAnalogyCard analogy={lesson.everydayAnalogy} />}
+
+            {/* Core Mental Model TL;DR */}
             <div
               id="mental-model"
               className="mt-6 rounded-2xl border border-blue-500/30 bg-blue-500/5 p-5"
@@ -239,9 +301,15 @@ export const LessonPage: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                 <Lightbulb className="h-4 w-4" /> Core Mental Model
               </div>
-              <p className="mt-2 text-sm font-medium leading-relaxed text-[var(--text-primary)]">
-                <InlineCodeText text={lesson.mentalModel} />
-              </p>
+              {isBeginnerMode && lesson.beginnerSummary ? (
+                <p className="mt-2 text-sm font-medium leading-relaxed text-[var(--text-primary)]">
+                  <InlineCodeText text={lesson.beginnerSummary} />
+                </p>
+              ) : (
+                <p className="mt-2 text-sm font-medium leading-relaxed text-[var(--text-primary)]">
+                  <InlineCodeText text={lesson.mentalModel} />
+                </p>
+              )}
               <ul className="mt-3 space-y-1.5 border-t border-blue-500/20 pt-3">
                 {lesson.keyTakeaways.map((tk, i) => (
                   <li
@@ -256,6 +324,13 @@ export const LessonPage: React.FC = () => {
                 ))}
               </ul>
             </div>
+
+            {lesson.complexity && <ComplexityCard complexity={lesson.complexity} />}
+
+            {/* 2. Predict-Before-You-Run Challenge */}
+            {lesson.predictPrompt && (
+              <PredictFirstChallenge lessonSlug={lesson.slug} predict={lesson.predictPrompt} />
+            )}
 
             {/* Hardware 3D Interactive Model + Where/Significance Anatomy */}
             {lesson.hardwareAnatomy && (
@@ -309,131 +384,161 @@ export const LessonPage: React.FC = () => {
               </div>
             )}
 
-            {/* Flagship Functional Interactive Simulator */}
+            {/* 3. Flagship Functional Interactive Simulator */}
             <div id="interactive-lab">
               <SimulatorRenderer lesson={lesson} />
             </div>
 
-            {/* Deep-Dive Editorial Sections */}
-            <div className="space-y-8">
-              {lesson.sections.map((sec) => (
-                <section key={sec.id} id={sec.id} className="space-y-3">
-                  <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                    <InlineCodeText text={sec.title} />
-                  </h2>
-                  {sec.paragraphs.map((p, idx) => (
-                    <p key={idx} className="text-[15px] leading-7 text-[var(--text-secondary)]">
-                      <InlineCodeText text={p} />
-                    </p>
-                  ))}
-                  {sec.bullets && (
-                    <ul className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                      {sec.bullets.map((b, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-secondary)]"
-                        >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
-                          <span>
-                            <InlineCodeText text={b} />
-                          </span>
-                        </li>
+            {isBeginnerMode && (
+              <div className="my-4">
+                <button
+                  type="button"
+                  onClick={() => setShowDeepSectionsInBeginner((v) => !v)}
+                  className="inline-flex w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-bold text-[var(--text-primary)] hover:border-violet-500/50 cursor-pointer"
+                >
+                  <span>
+                    {showDeepSectionsInBeginner
+                      ? 'Hide Deep Technical Notes & Trade-Offs'
+                      : 'Ready for more? Expand Deep Dive, Code Blueprints & Trade-Offs'}
+                  </span>
+                  {showDeepSectionsInBeginner ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            )}
+
+            {showFullDetails && (
+              <>
+                {/* Deep-Dive Editorial Sections */}
+                <div className="space-y-8">
+                  {lesson.sections.map((sec) => (
+                    <section key={sec.id} id={sec.id} className="space-y-3">
+                      <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                        <InlineCodeText text={sec.title} />
+                      </h2>
+                      {sec.paragraphs.map((p, idx) => (
+                        <p key={idx} className="text-[15px] leading-7 text-[var(--text-secondary)]">
+                          <InlineCodeText text={p} />
+                        </p>
                       ))}
-                    </ul>
-                  )}
-                  {sec.callout && (
-                    <div
-                      className={`rounded-xl border p-4 ${
-                        sec.callout.kind === 'warning'
-                          ? 'border-amber-500/40 bg-amber-500/10'
-                          : sec.callout.kind === 'formula'
-                          ? 'border-indigo-500/40 bg-indigo-500/10'
-                          : 'border-emerald-500/40 bg-emerald-500/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
-                        {sec.callout.kind === 'warning' ? (
-                          <AlertTriangle className="h-4 w-4 text-amber-500" />
-                        ) : (
-                          <Info className="h-4 w-4 text-indigo-500" />
-                        )}
-                        {sec.callout.title}
-                      </div>
-                      <p
-                        className={`mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] ${
-                          sec.callout.kind === 'formula' ? 'font-mono font-semibold' : ''
-                        }`}
-                      >
-                        <InlineCodeText text={sec.callout.body} />
-                      </p>
-                    </div>
-                  )}
-                </section>
-              ))}
-            </div>
+                      {sec.bullets && (
+                        <ul className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                          {sec.bullets.map((b, idx) => (
+                            <li
+                              key={idx}
+                              className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-secondary)]"
+                            >
+                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
+                              <span>
+                                <InlineCodeText text={b} />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {sec.callout && (
+                        <div
+                          className={`rounded-xl border p-4 ${
+                            sec.callout.kind === 'warning'
+                              ? 'border-amber-500/40 bg-amber-500/10'
+                              : sec.callout.kind === 'formula'
+                              ? 'border-indigo-500/40 bg-indigo-500/10'
+                              : 'border-emerald-500/40 bg-emerald-500/10'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+                            {sec.callout.kind === 'warning' ? (
+                              <AlertTriangle className="h-4 w-4 text-amber-500" />
+                            ) : (
+                              <Info className="h-4 w-4 text-indigo-500" />
+                            )}
+                            {sec.callout.title}
+                          </div>
+                          <p
+                            className={`mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] ${
+                              sec.callout.kind === 'formula' ? 'font-mono font-semibold' : ''
+                            }`}
+                          >
+                            <InlineCodeText text={sec.callout.body} />
+                          </p>
+                        </div>
+                      )}
+                    </section>
+                  ))}
+                </div>
 
-            {lesson.codeBlueprint && <CodeBlueprint blueprint={lesson.codeBlueprint} />}
+                {(lesson.codeBlueprints || lesson.codeBlueprint) && (
+                  <CodeBlueprint
+                    blueprint={lesson.codeBlueprint}
+                    blueprints={lesson.codeBlueprints}
+                  />
+                )}
 
-            {/* Trade-Off Matrix */}
-            <section id="trade-offs" className="mt-10 space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                Engineering Trade-Offs
-              </h2>
-              <div className="overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                    <tr>
-                      <th className="px-4 py-3">Approach</th>
-                      <th className="px-4 py-3">Strengths</th>
-                      <th className="px-4 py-3">Drawbacks</th>
-                      <th className="px-4 py-3">Best Fit</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {lesson.tradeOffs.map((row) => (
-                      <tr key={row.approach}>
-                        <td className="px-4 py-3 font-bold text-[var(--text-primary)]">
-                          <InlineCodeText text={row.approach} />
-                        </td>
-                        <td className="px-4 py-3 text-[var(--text-secondary)]">
-                          <InlineCodeText text={row.pros} />
-                        </td>
-                        <td className="px-4 py-3 text-[var(--text-secondary)]">
-                          <InlineCodeText text={row.cons} />
-                        </td>
-                        <td className="px-4 py-3 font-medium text-[var(--accent-primary)]">
-                          <InlineCodeText text={row.bestFor} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            {/* Production Notes */}
-            <section id="production-cases" className="mt-10 space-y-3">
-              <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                In Production &amp; Real-World Architecture
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {lesson.productionCases.map((pc) => (
-                  <div
-                    key={pc.company}
-                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
-                  >
-                    <div className="font-mono text-[11px] font-bold text-[var(--accent-primary)]">
-                      {pc.company} · {pc.system}
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      <InlineCodeText text={pc.detail} />
-                    </p>
+                {/* Trade-Off Matrix */}
+                <section id="trade-offs" className="mt-10 space-y-3">
+                  <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                    Engineering Trade-Offs
+                  </h2>
+                  <div className="overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                        <tr>
+                          <th className="px-4 py-3">Approach</th>
+                          <th className="px-4 py-3">Strengths</th>
+                          <th className="px-4 py-3">Drawbacks</th>
+                          <th className="px-4 py-3">Best Fit</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {lesson.tradeOffs.map((row) => (
+                          <tr key={row.approach}>
+                            <td className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                              <InlineCodeText text={row.approach} />
+                            </td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">
+                              <InlineCodeText text={row.pros} />
+                            </td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">
+                              <InlineCodeText text={row.cons} />
+                            </td>
+                            <td className="px-4 py-3 font-medium text-[var(--accent-primary)]">
+                              <InlineCodeText text={row.bestFor} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                ))}
-              </div>
-            </section>
+                </section>
 
-            <LessonNotes lessonSlug={lesson.slug} />
+                {/* Production Notes */}
+                <section id="production-cases" className="mt-10 space-y-3">
+                  <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                    In Production &amp; Real-World Architecture
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {lesson.productionCases.map((pc) => (
+                      <div
+                        key={pc.company}
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                      >
+                        <div className="font-mono text-[11px] font-bold text-[var(--accent-primary)]">
+                          {pc.company} · {pc.system}
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          <InlineCodeText text={pc.detail} />
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+
+            <LessonNotes lessonSlug={lesson.slug} feynmanPrompt={lesson.feynmanPrompt} />
 
             <ConceptQuiz lessonSlug={lesson.slug} questions={lesson.quiz} />
 
@@ -479,12 +584,36 @@ export const LessonPage: React.FC = () => {
               <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 On This Page
               </div>
+              {lesson.everydayAnalogy && (
+                <a
+                  href="#everyday-analogy"
+                  className="block font-semibold text-amber-600 dark:text-amber-400"
+                >
+                  Everyday Analogy
+                </a>
+              )}
               <a
                 href="#mental-model"
                 className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
               >
                 Core Mental Model
               </a>
+              {lesson.complexity && (
+                <a
+                  href="#complexity-profile"
+                  className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+                >
+                  Complexity Cheat Sheet
+                </a>
+              )}
+              {lesson.predictPrompt && (
+                <a
+                  href="#predict-first"
+                  className="block font-semibold text-violet-600 dark:text-violet-400"
+                >
+                  Predict First
+                </a>
+              )}
               {lesson.hardwareAnatomy && (
                 <a
                   href="#hardware-3d-anatomy"
@@ -499,40 +628,45 @@ export const LessonPage: React.FC = () => {
               >
                 Interactive Lab
               </a>
-              {lesson.sections.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)] truncate"
-                >
-                  {s.title}
-                </a>
-              ))}
-              {lesson.codeBlueprint && (
+              {showFullDetails &&
+                lesson.sections.map((s) => (
+                  <a
+                    key={s.id}
+                    href={`#${s.id}`}
+                    className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)] truncate"
+                  >
+                    {s.title}
+                  </a>
+                ))}
+              {showFullDetails && (lesson.codeBlueprints || lesson.codeBlueprint) && (
                 <a
                   href="#code-blueprint"
                   className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
                 >
-                  Code Blueprint
+                  Code Blueprints
                 </a>
               )}
-              <a
-                href="#trade-offs"
-                className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
-              >
-                Trade-Offs
-              </a>
-              <a
-                href="#production-cases"
-                className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
-              >
-                In Production
-              </a>
+              {showFullDetails && (
+                <>
+                  <a
+                    href="#trade-offs"
+                    className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+                  >
+                    Trade-Offs
+                  </a>
+                  <a
+                    href="#production-cases"
+                    className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+                  >
+                    In Production
+                  </a>
+                </>
+              )}
               <a
                 href="#personal-notes"
                 className="block text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
               >
-                Personal Notes
+                Feynman Notes
               </a>
               <a
                 href="#concept-check"

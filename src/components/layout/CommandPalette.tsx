@@ -64,7 +64,7 @@ export const CommandPalette: React.FC = () => {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search across all courses (e.g. Raft, CPU, VRM, Base62, NVMe)..."
+            placeholder="Search across all courses (e.g. Binary Search, Dijkstra, Dynamic Programming, Raft, CPU)..."
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button

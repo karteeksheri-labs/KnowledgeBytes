@@ -1,7 +1,7 @@
 import React from 'react';
-import { CheckCircle2, HelpCircle, RotateCcw, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, HelpCircle, RotateCcw, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '@/types/course';
-import { useLearning } from '@/context/LearningContext';
+import { useLearning, type ConfidenceLevel } from '@/context/LearningContext';
 import { InlineCodeText } from './InlineCodeText';
 
 interface ConceptQuizProps {
@@ -9,11 +9,29 @@ interface ConceptQuizProps {
   questions: QuizQuestion[];
 }
 
+const CONFIDENCE_OPTIONS: Array<{ id: ConfidenceLevel; label: string }> = [
+  { id: 'guessing', label: 'Guessing' },
+  { id: 'unsure', label: 'Somewhat Sure' },
+  { id: 'certain', label: 'Certain' },
+];
+
 export const ConceptQuiz: React.FC<ConceptQuizProps> = ({ lessonSlug, questions }) => {
-  const { progress, recordQuizAnswer, resetLessonQuiz } = useLearning();
+  const {
+    progress,
+    recordQuizAnswer,
+    recordQuizConfidence,
+    resetLessonQuiz,
+  } = useLearning();
   const answers = progress.quizAnswers[lessonSlug] ?? {};
+  const confidences = progress.quizConfidence[lessonSlug] ?? {};
   const answeredCount = Object.keys(answers).length;
   const correctCount = questions.filter((q) => answers[q.id] === q.correctIndex).length;
+  const highConfidenceMisses = questions.filter(
+    (q) =>
+      answers[q.id] !== undefined &&
+      answers[q.id] !== q.correctIndex &&
+      confidences[q.id] === 'certain'
+  ).length;
 
   return (
     <section
@@ -30,7 +48,7 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({ lessonSlug, questions 
               Concept Mastery Check
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Test your intuition on real engineering trade-offs
+              Pick your confidence level, then test your intuition on real engineering trade-offs
             </p>
           </div>
         </div>
@@ -52,20 +70,51 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({ lessonSlug, questions 
         </div>
       </div>
 
+      {highConfidenceMisses > 0 && (
+        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-[var(--text-primary)]">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
+          <span>
+            <strong>Calibration Note:</strong> You marked &ldquo;Certain&rdquo; on{' '}
+            {highConfidenceMisses} missed question{highConfidenceMisses > 1 ? 's' : ''}. This concept
+            has been prioritized in your Spaced Repetition Review queue!
+          </span>
+        </div>
+      )}
+
       <div className="mt-5 space-y-6">
         {questions.map((q, qIdx) => {
           const selected = answers[q.id];
           const hasAnswered = selected !== undefined;
           const isCorrect = selected === q.correctIndex;
+          const conf = confidences[q.id];
 
           return (
             <div key={q.id} className="space-y-3">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                <span className="mr-2 font-mono text-xs text-[var(--accent-primary)]">
-                  Q{qIdx + 1}.
-                </span>
-                <InlineCodeText text={q.prompt} />
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  <span className="mr-2 font-mono text-xs text-[var(--accent-primary)]">
+                    Q{qIdx + 1}.
+                  </span>
+                  <InlineCodeText text={q.prompt} />
+                </p>
+
+                <div className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-0.5">
+                  {CONFIDENCE_OPTIONS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => recordQuizConfidence(lessonSlug, q.id, c.id)}
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
+                        conf === c.id
+                          ? 'bg-[var(--accent-primary)] text-white'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="grid gap-2">
                 {q.options.map((opt, optIdx) => {
@@ -88,7 +137,9 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({ lessonSlug, questions 
                     <button
                       key={optIdx}
                       type="button"
-                      onClick={() => recordQuizAnswer(lessonSlug, q.id, optIdx)}
+                      onClick={() =>
+                        recordQuizAnswer(lessonSlug, q.id, optIdx, optIdx === q.correctIndex)
+                      }
                       className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-sm transition-all cursor-pointer ${style}`}
                     >
                       <span>

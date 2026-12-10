@@ -9,8 +9,8 @@ describe('searchLessons & searchAllTracks', () => {
     expect(results).toHaveLength(18);
   });
 
-  it('returns all 30 lessons across tracks when query is empty and finds cross-track concepts', () => {
-    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(30);
+  it('returns all 58 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(58);
 
     const raftResults = searchAllTracks('Raft', ALL_TRACKS);
     expect(raftResults[0].lesson.slug).toBe('raft-consensus-leader-election');
@@ -18,5 +18,12 @@ describe('searchLessons & searchAllTracks', () => {
 
     const vrmResults = searchAllTracks('VRM', ALL_TRACKS);
     expect(vrmResults.some((r) => r.track.slug === 'computer-hardware')).toBe(true);
+
+    const dijkstraResults = searchAllTracks('Dijkstra', ALL_TRACKS);
+    expect(dijkstraResults[0].lesson.slug).toBe('dijkstra-astar-bellman-ford');
+    expect(dijkstraResults[0].track.slug).toBe('dsa');
+
+    const knapsackResults = searchAllTracks('Knapsack', ALL_TRACKS);
+    expect(knapsackResults[0].lesson.slug).toBe('dp-knapsack-lcs-edit-distance');
   });
 });

@@ -29,6 +29,8 @@ export function searchAllTracks(query: string, tracks: Track[]): SearchResultIte
       if (lesson.subtitle.toLowerCase().includes(q)) score += 5;
       if (lesson.tags.some((t) => t.toLowerCase().includes(q))) score += 8;
       if (lesson.mentalModel.toLowerCase().includes(q)) score += 4;
+      if (lesson.everydayAnalogy?.title.toLowerCase().includes(q)) score += 4;
+      if (lesson.beginnerSummary?.toLowerCase().includes(q)) score += 3;
       if (moduleTitle.toLowerCase().includes(q)) score += 3;
       if (track.shortTitle.toLowerCase().includes(q)) score += 3;
       if (

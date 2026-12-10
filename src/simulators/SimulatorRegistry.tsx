@@ -81,6 +81,90 @@ const SIMULATOR_MAP: Record<
   'display-io': lazy(() =>
     import('./hardware/HardwareSimulators').then((m) => ({ default: m.DisplayIoLab }))
   ),
+  'dsa-big-o': lazy(() =>
+    import('./dsa/DsaModule1Labs').then((m) => ({ default: m.BigOLab }))
+  ),
+  'dsa-bit-manipulation': lazy(() =>
+    import('./dsa/DsaModule1Labs').then((m) => ({ default: m.BitManipulationLab }))
+  ),
+  'dsa-math-sieve': lazy(() =>
+    import('./dsa/DsaModule1Labs').then((m) => ({ default: m.MathSieveLab }))
+  ),
+  'dsa-arrays-memory': lazy(() =>
+    import('./dsa/DsaModule2Labs').then((m) => ({ default: m.ArraysMemoryLab }))
+  ),
+  'dsa-two-pointers': lazy(() =>
+    import('./dsa/DsaModule2Labs').then((m) => ({ default: m.TwoPointersLab }))
+  ),
+  'dsa-sliding-window': lazy(() =>
+    import('./dsa/DsaModule2Labs').then((m) => ({ default: m.SlidingWindowLab }))
+  ),
+  'dsa-linked-list': lazy(() =>
+    import('./dsa/DsaModule2Labs').then((m) => ({ default: m.LinkedListLab }))
+  ),
+  'dsa-stacks-queues': lazy(() =>
+    import('./dsa/DsaModule2Labs').then((m) => ({ default: m.StacksQueuesLab }))
+  ),
+  'dsa-hash-table': lazy(() =>
+    import('./dsa/DsaModule3Labs').then((m) => ({ default: m.HashTableLab }))
+  ),
+  'dsa-binary-search': lazy(() =>
+    import('./dsa/DsaModule3Labs').then((m) => ({ default: m.BinarySearchLab }))
+  ),
+  'dsa-sorting-arena': lazy(() =>
+    import('./dsa/DsaModule3Labs').then((m) => ({ default: m.SortingArenaLab }))
+  ),
+  'dsa-linear-sort': lazy(() =>
+    import('./dsa/DsaModule3Labs').then((m) => ({ default: m.LinearSortingLab }))
+  ),
+  'dsa-binary-tree': lazy(() =>
+    import('./dsa/DsaModule4Labs').then((m) => ({ default: m.BinaryTreeLab }))
+  ),
+  'dsa-bst-avl': lazy(() =>
+    import('./dsa/DsaModule4Labs').then((m) => ({ default: m.BstAvlLab }))
+  ),
+  'dsa-heap-pq': lazy(() =>
+    import('./dsa/DsaModule4Labs').then((m) => ({ default: m.HeapPriorityQueueLab }))
+  ),
+  'dsa-trie': lazy(() =>
+    import('./dsa/DsaModule4Labs').then((m) => ({ default: m.TrieAutocompleteLab }))
+  ),
+  'dsa-string-matching': lazy(() =>
+    import('./dsa/DsaModule4Labs').then((m) => ({ default: m.StringMatchingLab }))
+  ),
+  'dsa-segment-tree': lazy(() =>
+    import('./dsa/DsaModule5Labs').then((m) => ({ default: m.SegmentTreeLab }))
+  ),
+  'dsa-fenwick-tree': lazy(() =>
+    import('./dsa/DsaModule5Labs').then((m) => ({ default: m.FenwickTreeLab }))
+  ),
+  'dsa-probabilistic-ds': lazy(() =>
+    import('./dsa/DsaModule5Labs').then((m) => ({ default: m.ProbabilisticDsLab }))
+  ),
+  'dsa-graphs-bfs-dfs': lazy(() =>
+    import('./dsa/DsaModule6Labs').then((m) => ({ default: m.GraphsBfsDfsLab }))
+  ),
+  'dsa-shortest-paths': lazy(() =>
+    import('./dsa/DsaModule6Labs').then((m) => ({ default: m.ShortestPathsLab }))
+  ),
+  'dsa-topo-union-find': lazy(() =>
+    import('./dsa/DsaModule6Labs').then((m) => ({ default: m.TopoUnionFindLab }))
+  ),
+  'dsa-mst-flow': lazy(() =>
+    import('./dsa/DsaModule6Labs').then((m) => ({ default: m.MstFlowLab }))
+  ),
+  'dsa-backtracking': lazy(() =>
+    import('./dsa/DsaModule7Labs').then((m) => ({ default: m.BacktrackingLab }))
+  ),
+  'dsa-greedy-huffman': lazy(() =>
+    import('./dsa/DsaModule7Labs').then((m) => ({ default: m.GreedyHuffmanLab }))
+  ),
+  'dsa-dp-foundations': lazy(() =>
+    import('./dsa/DsaModule8Labs').then((m) => ({ default: m.DpFoundationsLab }))
+  ),
+  'dsa-dp-classic': lazy(() =>
+    import('./dsa/DsaModule8Labs').then((m) => ({ default: m.DpClassicLab }))
+  ),
 };
 
 export const SimulatorRenderer: React.FC<{ lesson: ConceptLesson }> = ({ lesson }) => {

@@ -1,14 +1,29 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Bookmark, Box, CheckCircle2, Clock, FlaskConical, Layers } from 'lucide-react';
+import {
+  ArrowRight,
+  Bookmark,
+  Box,
+  CheckCircle2,
+  Clock,
+  Compass,
+  FlaskConical,
+  Layers,
+  Sparkles,
+} from 'lucide-react';
 import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
+import {
+  getMemoryStrength,
+  getRecommendedNextLesson,
+  isCardDue,
+} from '@/utils/spacedRepetition';
 
 export const CoursePage: React.FC = () => {
   const { trackSlug } = useParams<{ trackSlug?: string }>();
   const track = (trackSlug ? getTrackBySlug(trackSlug) : undefined) ?? ALL_TRACKS[0];
 
-  const { progress } = useLearning();
+  const { progress, setLearningDepth } = useLearning();
   const [selectedModule, setSelectedModule] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'saved' | 'incomplete'>('all');
 
@@ -17,8 +32,11 @@ export const CoursePage: React.FC = () => {
     progress.completedLessons.includes(l.slug)
   ).length;
   const pct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
-  const nextUnfinished =
-    track.lessons.find((l) => !progress.completedLessons.includes(l.slug)) ?? track.lessons[0];
+
+  const recommendedLesson = useMemo(
+    () => getRecommendedNextLesson(track, progress.completedLessons, progress.srsCards),
+    [track, progress.completedLessons, progress.srsCards]
+  );
 
   const analytics = useMemo(() => {
     const totalExperiments = track.lessons.reduce((acc, l) => acc + l.experiments.length, 0);
@@ -49,27 +67,63 @@ export const CoursePage: React.FC = () => {
       ? track.modules
       : track.modules.filter((m) => m.id === selectedModule);
 
+  const ringCircumference = 2 * Math.PI * 26;
+  const ringOffset = ringCircumference * (1 - pct / 100);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
       {/* Course Header */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div
-              className="font-mono text-xs font-bold uppercase tracking-wider"
-              style={{ color: track.accentColor }}
-            >
-              {track.category}
+          <div className="flex items-start gap-4 max-w-2xl">
+            <svg width="64" height="64" viewBox="0 0 64 64" className="shrink-0 hidden sm:block">
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                stroke="var(--bg-elevated)"
+                strokeWidth="6"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                stroke={track.accentColor}
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                transform="rotate(-90 32 32)"
+              />
+              <text
+                x="32"
+                y="36"
+                textAnchor="middle"
+                className="fill-[var(--text-primary)] font-mono text-xs font-extrabold"
+              >
+                {pct}%
+              </text>
+            </svg>
+
+            <div className="space-y-2">
+              <div
+                className="font-mono text-xs font-bold uppercase tracking-wider"
+                style={{ color: track.accentColor }}
+              >
+                {track.category}
+              </div>
+              <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                {track.title}
+              </h1>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                {track.description}
+              </p>
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              {track.title}
-            </h1>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {track.description}
-            </p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2.5 items-center">
             {track.has3DExplorer && (
               <Link
                 to={`/courses/${track.slug}/explore-3d`}
@@ -84,20 +138,64 @@ export const CoursePage: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
             >
               <Layers className="h-4 w-4 text-[var(--accent-primary)]" />
-              Flashcard Review
+              SM-2 Review
             </Link>
             <Link
-              to={`/courses/${track.slug}/lessons/${nextUnfinished.slug}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 py-3 text-sm font-bold text-white shadow-xs hover:opacity-95"
+              to={`/courses/${track.slug}/lessons/${recommendedLesson.slug}`}
+              className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xs hover:opacity-95"
+              style={{ backgroundColor: track.accentColor }}
             >
-              {completedCount > 0 ? `Next: ${nextUnfinished.title.split(':')[0]}` : 'Start Lesson #01'}
+              {completedCount > 0
+                ? `Next: ${recommendedLesson.title.split(':')[0]}`
+                : 'Start Lesson #01'}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
 
+        {/* ZPD Recommended Next Banner + Learning Depth Toggle */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.05] px-4 py-3">
+          <div className="flex items-center gap-2.5 text-xs">
+            <Compass className="h-4 w-4 shrink-0 text-violet-500" />
+            <span>
+              <strong className="text-[var(--text-primary)]">Recommended Next (ZPD):</strong>{' '}
+              <Link
+                to={`/courses/${track.slug}/lessons/${recommendedLesson.slug}`}
+                className="font-bold text-violet-600 dark:text-violet-400 hover:underline"
+              >
+                #{String(recommendedLesson.order).padStart(2, '0')} {recommendedLesson.title}
+              </Link>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-[11px] font-semibold text-[var(--text-muted)]">Mode:</span>
+            <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+              {(
+                [
+                  { id: 'beginner', label: 'Intuition First' },
+                  { id: 'full', label: 'Full Depth' },
+                ] as const
+              ).map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setLearningDepth(d.id)}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                    progress.learningDepth === d.id
+                      ? 'bg-violet-600 text-white'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Mastery Analytics Strip */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
             <div className="text-[11px] font-medium text-[var(--text-muted)]">Concepts Mastered</div>
             <div className="mt-1 font-mono text-lg font-extrabold text-[var(--text-primary)]">
@@ -127,14 +225,6 @@ export const CoursePage: React.FC = () => {
               {analytics.savedCount}
             </div>
           </div>
-        </div>
-
-        {/* Mastery Progress Bar */}
-        <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-          <div
-            className="h-full bg-emerald-500 transition-all duration-300"
-            style={{ width: `${pct}%` }}
-          />
         </div>
 
         {/* Module & Status Filter Pills */}
@@ -255,6 +345,10 @@ export const CoursePage: React.FC = () => {
                   const isDone = progress.completedLessons.includes(lesson.slug);
                   const isBookmarked = progress.bookmarks.includes(lesson.slug);
                   const expDone = (progress.completedExperiments[lesson.slug] ?? []).length;
+                  const srsCard = progress.srsCards[lesson.slug];
+                  const strength = getMemoryStrength(srsCard);
+                  const due = isCardDue(srsCard);
+                  const isRecommended = recommendedLesson.slug === lesson.slug;
 
                   return (
                     <Link
@@ -263,19 +357,44 @@ export const CoursePage: React.FC = () => {
                       className={`group flex flex-col justify-between rounded-2xl border p-5 transition-all ${
                         isDone
                           ? 'border-emerald-500/40 bg-[var(--bg-surface)]'
+                          : isRecommended
+                          ? 'border-violet-500/60 bg-[var(--bg-surface)] ring-1 ring-violet-500/20'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)]/60'
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
-                            {lesson.hardwareAnatomy ? 'COMPONENT' : 'CONCEPT'} #
-                            {String(lesson.order).padStart(2, '0')}
-                          </span>
                           <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
+                              {lesson.hardwareAnatomy ? 'COMPONENT' : 'LAB'} #
+                              {String(lesson.order).padStart(2, '0')}
+                            </span>
+                            {isRecommended && !isDone && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-violet-600 dark:text-violet-300">
+                                <Sparkles className="h-2.5 w-2.5" /> NEXT
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {lesson.complexity && (
+                              <span className="rounded bg-violet-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-violet-600 dark:text-violet-300">
+                                {lesson.complexity.timeAvg.split(' ')[0]}
+                              </span>
+                            )}
                             {lesson.hardwareAnatomy && (
                               <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
                                 3D
+                              </span>
+                            )}
+                            {srsCard && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                  due
+                                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                }`}
+                              >
+                                {due ? 'DUE' : `${strength}%`}
                               </span>
                             )}
                             {isBookmarked && (
