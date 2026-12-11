@@ -52,7 +52,7 @@ export const AppShell: React.FC = () => {
         </Routes>
       </main>
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-10 text-xs text-[var(--text-muted)]">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
+        <div className="kb-shell grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2">
             <div className="text-sm font-extrabold text-[var(--text-primary)]">KnowledgeBytes Studio</div>
             <p className="leading-relaxed">

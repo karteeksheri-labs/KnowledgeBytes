@@ -110,7 +110,7 @@ export const AiTerminologyAtlas: React.FC = () => {
       </div>
 
       {/* Cards Grid */}
-      <div className="grid max-h-[460px] gap-3 overflow-y-auto pr-1 md:grid-cols-2">
+      <div className="grid max-h-[500px] gap-3 overflow-y-auto pr-1 md:grid-cols-2 2xl:grid-cols-3">
         {matches.length === 0 ? (
           <p className="col-span-2 py-8 text-center text-sm text-[var(--text-secondary)]">
             No matching AI terms found. Try clearing the category filter or searching a shorter word.

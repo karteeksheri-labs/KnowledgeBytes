@@ -161,7 +161,7 @@ export const FlashcardReviewPage: React.FC = () => {
     : `${(singleTrack ?? ALL_TRACKS[0]).shortTitle} Flashcard Review`;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
+    <div className="kb-shell py-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--accent-primary)]">
@@ -260,6 +260,7 @@ export const FlashcardReviewPage: React.FC = () => {
           </button>
         </div>
       ) : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_360px] items-start">
         <div className="space-y-4">
           <div
             role="button"
@@ -409,6 +410,51 @@ export const FlashcardReviewPage: React.FC = () => {
               Next <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
+        </div>
+
+        {/* Right: Session Memory Telemetry & Upcoming Queue */}
+        <aside className="xl:sticky xl:top-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Active Recall Deck ({deck.length} Cards)
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3">
+              <div className="text-[10px] text-[var(--text-muted)]">Reviewed</div>
+              <div className="mt-0.5 font-mono text-base font-extrabold text-[var(--text-primary)]">
+                {reviewedThisSession}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3">
+              <div className="text-[10px] text-[var(--text-muted)]">Due Queue</div>
+              <div className="mt-0.5 font-mono text-base font-extrabold text-amber-600 dark:text-amber-400">
+                {dueCount}
+              </div>
+            </div>
+          </div>
+          <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Up Next in Queue
+            </div>
+            {deck.slice(safeIndex + 1, safeIndex + 6).map((item, offset) => (
+              <button
+                key={`${item.track.id}-${item.lesson.id}`}
+                type="button"
+                onClick={() => {
+                  setIndex((safeIndex + 1 + offset) % deck.length);
+                  setFlipped(false);
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3 py-2 text-left text-xs hover:border-[var(--accent-primary)] cursor-pointer"
+              >
+                <span className="truncate font-semibold text-[var(--text-primary)]">
+                  {item.lesson.title}
+                </span>
+                <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+                  {item.track.shortTitle}
+                </span>
+              </button>
+            ))}
+          </div>
+        </aside>
         </div>
       )}
     </div>

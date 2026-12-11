@@ -173,7 +173,7 @@ export const LessonPage: React.FC = () => {
         />
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+      <div className="kb-shell">
         {/* Mobile Syllabus Toggle */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] py-3 lg:hidden">
           <button
@@ -193,7 +193,7 @@ export const LessonPage: React.FC = () => {
           </div>
         )}
 
-        <div className="grid gap-8 py-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_210px]">
+        <div className="grid gap-8 py-8 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_230px] 2xl:grid-cols-[300px_minmax(0,1fr)_260px]">
           {/* Left Sticky Syllabus Rail */}
           <aside className="hidden lg:block">
             <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
@@ -202,7 +202,7 @@ export const LessonPage: React.FC = () => {
           </aside>
 
           {/* Main Editorial & Interactive Workspace */}
-          <article className="min-w-0 max-w-4xl">
+          <article className="min-w-0">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -451,7 +451,7 @@ export const LessonPage: React.FC = () => {
                         <InlineCodeText text={sec.title} />
                       </h2>
                       {sec.paragraphs.map((p, idx) => (
-                        <p key={idx} className="text-[15px] leading-7 text-[var(--text-secondary)]">
+                        <p key={idx} className="max-w-[85ch] text-[15px] leading-7 text-[var(--text-secondary)]">
                           <InlineCodeText text={p} />
                         </p>
                       ))}

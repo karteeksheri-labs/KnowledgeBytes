@@ -33,7 +33,7 @@ export const AiExplorer3DPage: React.FC = () => {
   const activeNode = nodes.find((n) => n.id === selectedNodeId) ?? nodes[0];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="kb-shell py-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-violet-600 dark:text-violet-400">
@@ -97,23 +97,34 @@ export const AiExplorer3DPage: React.FC = () => {
         ))}
       </div>
 
-      <Ai3DStage
-        sceneId={sceneId}
-        selectedNodeId={activeNode.id}
-        onSelectNode={setSelectedNodeId}
-        height={430}
-      />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(360px,0.85fr)] items-start">
+        <Ai3DStage
+          sceneId={sceneId}
+          selectedNodeId={activeNode.id}
+          onSelectNode={setSelectedNodeId}
+          height={480}
+        />
 
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-3">
-        <div className="flex items-center gap-2 font-mono text-xs font-bold text-violet-600 dark:text-violet-400">
-          <Sparkles className="h-4 w-4" /> SELECTED 3D CONCEPT: {activeNode.label}
-        </div>
-        <p className="text-sm leading-relaxed text-[var(--text-primary)]">{activeNode.plainEnglish}</p>
-        {!isEveryone && (
-          <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3 font-mono text-xs text-violet-700 dark:text-violet-300">
-            <strong>Deep Technical Mechanism:</strong> {activeNode.deepTechnical}
+        <aside className="xl:sticky xl:top-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold text-violet-600 dark:text-violet-400">
+            <Sparkles className="h-4 w-4" /> SELECTED 3D CONCEPT
           </div>
-        )}
+          <h2 className="text-xl font-extrabold text-[var(--text-primary)]">{activeNode.label}</h2>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{activeNode.plainEnglish}</p>
+          {!isEveryone && (
+            <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3.5 font-mono text-xs leading-relaxed text-violet-700 dark:text-violet-300">
+              <strong>Deep Technical Mechanism:</strong> {activeNode.deepTechnical}
+            </div>
+          )}
+          <div className="border-t border-[var(--border-subtle)] pt-3">
+            <Link
+              to={`/courses/artificial-intelligence/lessons/${activeNode.lessonSlug}`}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700"
+            >
+              Launch Interactive Lab for This Concept <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </aside>
       </div>
     </div>
   );

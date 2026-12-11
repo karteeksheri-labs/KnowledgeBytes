@@ -52,7 +52,7 @@ export const HardwareExplorer3DPage: React.FC = () => {
     computerHardwareTrack.lessons[0];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="kb-shell py-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -94,81 +94,83 @@ export const HardwareExplorer3DPage: React.FC = () => {
         ))}
       </div>
 
-      {/* 3D Full PC Stage */}
-      <Suspense
-        fallback={
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-14 text-center font-mono text-xs text-[var(--text-muted)]">
-            Initializing 3D Hardware Assembly...
-          </div>
-        }
-      >
-        <Hardware3DStage
-          modelId="full-pc"
-          title="Full Desktop Computer 3D Assembly"
-          subParts={subParts}
-          selectedPartId={selectedPartId}
-          onSelectPart={setSelectedPartId}
-          height={440}
-        />
-      </Suspense>
+      {/* 3D Full PC Stage + Sticky Inspector Cockpit */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(360px,0.85fr)] items-start">
+        <Suspense
+          fallback={
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-14 text-center font-mono text-xs text-[var(--text-muted)]">
+              Initializing 3D Hardware Assembly...
+            </div>
+          }
+        >
+          <Hardware3DStage
+            modelId="full-pc"
+            title="Full Desktop Computer 3D Assembly"
+            subParts={subParts}
+            selectedPartId={selectedPartId}
+            onSelectPart={setSelectedPartId}
+            height={480}
+          />
+        </Suspense>
 
-      {/* Selected Component Detailed Anatomy Strip */}
-      <div className="grid gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 lg:grid-cols-[1.3fr_0.7fr]">
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[var(--accent-primary)]" />
-            <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">
-              SELECTED COMPONENT #{String(selectedLesson.order).padStart(2, '0')}
-            </span>
-            {progress.completedLessons.includes(selectedLesson.slug) && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Mastered
+        {/* Selected Component Detailed Anatomy Strip */}
+        <aside className="xl:sticky xl:top-20 space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Cpu className="h-4 w-4 text-[var(--accent-primary)]" />
+              <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">
+                SELECTED COMPONENT #{String(selectedLesson.order).padStart(2, '0')}
               </span>
-            )}
-          </div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)]">
-            {selectedLesson.title}
-          </h2>
-          <p className="text-sm text-[var(--text-secondary)]">{selectedLesson.subtitle}</p>
+              {progress.completedLessons.includes(selectedLesson.slug) && (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Mastered
+                </span>
+              )}
+            </div>
+            <h2 className="text-xl font-extrabold text-[var(--text-primary)]">
+              {selectedLesson.title}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">{selectedLesson.subtitle}</p>
 
-          <div className="grid gap-3 pt-2 sm:grid-cols-2 text-xs">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
-              <div className="font-bold text-[var(--text-primary)]">Where It Lives</div>
-              <p className="mt-1 text-[var(--text-secondary)] leading-relaxed">
-                {selectedLesson.hardwareAnatomy?.whereItLives}
-              </p>
+            <div className="grid gap-3 pt-2 text-xs">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+                <div className="font-bold text-[var(--text-primary)]">Where It Lives</div>
+                <p className="mt-1 text-[var(--text-secondary)] leading-relaxed">
+                  {selectedLesson.hardwareAnatomy?.whereItLives}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+                <div className="font-bold text-[var(--text-primary)]">Why It Matters</div>
+                <p className="mt-1 text-[var(--text-secondary)] leading-relaxed">
+                  {selectedLesson.hardwareAnatomy?.whyItMatters}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
-              <div className="font-bold text-[var(--text-primary)]">Why It Matters</div>
-              <p className="mt-1 text-[var(--text-secondary)] leading-relaxed">
-                {selectedLesson.hardwareAnatomy?.whyItMatters}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 p-4 space-y-4">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="h-3.5 w-3.5" /> Common Failure Symptoms
-            </div>
-            <ul className="mt-2 space-y-1.5 text-xs text-[var(--text-secondary)]">
-              {selectedLesson.hardwareAnatomy?.failureSymptoms.map((sym, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                  <span>{sym}</span>
-                </li>
-              ))}
-            </ul>
           </div>
 
-          <Link
-            to={`/courses/computer-hardware/lessons/${selectedLesson.slug}`}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95"
-          >
-            Open Dedicated 3D Model &amp; Simulator <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+          <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 p-4 space-y-4">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="h-3.5 w-3.5" /> Common Failure Symptoms
+              </div>
+              <ul className="mt-2 space-y-1.5 text-xs text-[var(--text-secondary)]">
+                {selectedLesson.hardwareAnatomy?.failureSymptoms.map((sym, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                    <span>{sym}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <Link
+              to={`/courses/computer-hardware/lessons/${selectedLesson.slug}`}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95"
+            >
+              Open Dedicated 3D Model &amp; Simulator <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </aside>
       </div>
     </div>
   );

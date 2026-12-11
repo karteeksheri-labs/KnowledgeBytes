@@ -71,7 +71,7 @@ export default function SystemDesignPreview() {
   const stage = SCALE_STAGES[stageIdx];
 
   return (
-    <div className="mt-6 grid items-center gap-5 rounded-xl border border-[var(--border-subtle)] bg-lab-grid p-4 sm:p-5 md:grid-cols-[1fr_1.45fr]">
+    <div className="grid h-full items-center gap-5 rounded-2xl border border-[var(--border-subtle)] bg-lab-grid p-5 sm:p-6 md:grid-cols-[0.9fr_1.35fr]">
       <div className="space-y-2">
         <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
           Interactive Architecture Evolution

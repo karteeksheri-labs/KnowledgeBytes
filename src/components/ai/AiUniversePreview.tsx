@@ -29,7 +29,7 @@ export const AiUniversePreview: React.FC<{ compact?: boolean }> = ({ compact = f
       className={
         compact
           ? 'bg-lab-grid p-5 space-y-4'
-          : 'mt-6 grid items-center gap-5 rounded-xl border border-[var(--border-subtle)] bg-lab-grid p-4 sm:p-5 md:grid-cols-[0.95fr_1.45fr]'
+          : 'grid h-full items-center gap-5 rounded-2xl border border-[var(--border-subtle)] bg-lab-grid p-5 sm:p-6 md:grid-cols-[0.9fr_1.35fr]'
       }
     >
       {!compact && (

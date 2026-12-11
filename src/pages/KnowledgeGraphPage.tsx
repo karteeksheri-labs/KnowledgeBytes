@@ -70,7 +70,7 @@ export const KnowledgeGraphPage: React.FC = () => {
   const outgoing = track.graphEdges.filter((e) => e.from === selectedSlug);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="kb-shell py-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--accent-primary)]">
@@ -157,7 +157,7 @@ export const KnowledgeGraphPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-lab-grid p-4 overflow-auto">
           <svg
             viewBox={`0 0 ${layout.svgWidth} ${layout.svgHeight}`}
