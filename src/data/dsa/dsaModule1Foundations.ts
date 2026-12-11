@@ -43,6 +43,13 @@ export const dsaModule1Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'In 2 simple sentences, explain why O(n²) explodes as N grows while O(log n) barely notices.',
+    glossary: {
+      'Big-O Upper Bound': 'Asymptotic growth rate of operations as input size N scales toward infinity, ignoring constant multipliers.',
+      'Amortized Complexity': 'Worst-case average cost per operation over a sequence of N operations (e.g., O(1) push with occasional O(n) doubling).',
+      'Auxiliary Space': 'Extra memory allocated by the algorithm beyond the input structure itself, including recursion stack frames.',
+      'Recurrence Relation': 'Equation defining runtime in terms of smaller subproblem inputs (e.g., T(n) = 2T(n/2) + O(n) → O(n log n)).',
+      'Dominant Term': 'Fastest-growing component of a cost expression (`n²` dominates `50n + 100` for large N).',
+    },
     keyTakeaways: [
       'Drop constants and lower-order terms: 3n² + 50n + 7 simplifies to O(n²).',
       'O(log n) cuts the problem in half each step—1 billion items takes only ~30 steps.',
@@ -206,6 +213,13 @@ export const dsaModule1Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why XOR can find the single non-duplicate number in an array using zero extra memory.',
+    glossary: {
+      'Bitmask': 'Single integer storing up to 32 or 64 independent boolean flags via individual bit positions.',
+      'XOR (Exclusive OR)': 'Bitwise operator returning 1 only when bits differ; obeys `x ^ x = 0` and `x ^ 0 = x`.',
+      'Two’s Complement': 'Standard signed binary representation where `-n` equals `~n + 1`, isolating lowest set bit via `n & -n`.',
+      'Brian Kernighan Trick': 'Expression `n & (n - 1)` clears the lowest 1-bit in O(1), testing powers of two or counting set bits.',
+      'Bit Shift (`<<`, `>>`)': 'Moves all bits left (multiplying by 2^k) or right (dividing by 2^k) in 1 CPU cycle.',
+    },
     keyTakeaways: [
       'n & 1 checks odd/even; n & (n - 1) clears the lowest set 1-bit (great for power-of-two checks!).',
       'Left shift (x << 1) multiplies by 2; right shift (x >> 1) divides by 2.',
@@ -244,6 +258,19 @@ export const dsaModule1Lessons: ConceptLesson[] = [
           'Set bit k: mask | (1 << k)',
           'Clear bit k: mask & ~(1 << k)',
           'Toggle bit k: mask ^ (1 << k)',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Single-Cycle Bit Tricks Worth Memorizing',
+          body: 'Clear lowest 1-bit: n & (n - 1)   |   Isolate lowest 1-bit: n & -n   |   Swap without temp: a ^= b; b ^= a; a ^= b',
+        },
+      },
+      {
+        id: 'signed-overflow-shifts',
+        title: 'Logical (`>>>`) vs. Arithmetic (`>>`) Shifts & Masking Habits',
+        paragraphs: [
+          'In signed 32-bit integers (JavaScript bitwise ops treat operands as signed 32-bit!), `>>` preserves the negative sign bit, whereas unsigned right shift `>>>` fills left bits with zeros—crucial in binary search midpoints (`(lo + hi) >>> 1`).',
+          'Remember operator precedence traps in C/Java/JS: `==` binds tighter than `&`! Always wrap `(flags & MASK) !== 0` in parentheses so you never accidentally compute `flags & (MASK !== 0)`.',
         ],
       },
     ],
@@ -358,6 +385,13 @@ export const dsaModule1Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why the Sieve of Eratosthenes only needs to check primes up to √N and start crossing out at p².',
+    glossary: {
+      'Sieve of Eratosthenes': 'Prime generation algorithm marking multiples starting at `p²` in O(n log log n) time and O(n) space.',
+      'Euclidean GCD': 'Greatest common divisor via repeated remainder reduction `gcd(a, b) = gcd(b, a % b)` in O(log min(a, b)).',
+      'LCM (Least Common Multiple)': 'Smallest positive multiple shared by a and b: `(a / gcd(a, b)) * b` (divide first to prevent overflow).',
+      'Modular Exponentiation': 'Computing `a^b mod m` in O(log b) multiplications by squaring exponents on binary bits.',
+      'Prime Factorization Bound': 'Every composite integer `N` has at least one prime factor `≤ √N`.',
+    },
     keyTakeaways: [
       'Euclidean GCD runs in O(log min(a, b))—even 100-digit numbers finish in ~300 steps.',
       'LCM(a, b) = (a / GCD(a, b)) * b (divide first to avoid integer overflow!).',
@@ -390,6 +424,19 @@ export const dsaModule1Lessons: ConceptLesson[] = [
         paragraphs: [
           'Competitive and cryptographic algorithms frequently compute answers modulo 10⁹ + 7 to prevent integer overflow. Key rule: (a * b) % m = ((a % m) * (b % m)) % m.',
           'Exponentiation by squaring computes aᵇ mod m in O(log b) steps by squaring the base when the exponent bit is even.',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Modular Inverse via Fermat’s Little Theorem (Prime p = 10⁹ + 7)',
+          body: '(a ÷ b) mod p = (a × b^(p − 2)) mod p   |   LCM(a, b) = (a / GCD(a, b)) * b',
+        },
+      },
+      {
+        id: 'sieve-segmented-limits',
+        title: 'Memory Optimization: Segmented Sieve & Odd-Only Storage',
+        paragraphs: [
+          'Storing booleans for `N = 10⁸` takes ~100 MB in a naive byte array—packing bits (`BitSet`) shrinks it 8× to ~12.5 MB, and skipping even numbers shrinks it 16× cleanly into L3 cache!',
+          'When `N` exceeds RAM or you need primes in a high range `[10¹², 10¹² + 10⁶]`, run a standard Sieve up to `√R` first, then sweep segmented windows across `[L..R]` fitting snugly inside CPU L1/L2 cache.',
         ],
       },
     ],

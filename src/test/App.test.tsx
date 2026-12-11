@@ -89,6 +89,16 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
     expect(within(lab).getByRole('slider')).toHaveValue('1');
   });
 
+  it('renders HPC Module 5 performance optimization lesson with Visual Technique Atlas and auto-verifying lab', async () => {
+    renderAt('/courses/high-performance-computing/lessons/hpc-opt-gpu-mem');
+    expect(screen.getByText(/32 Tollbooths vs\. Single-Lane Funnel/i)).toBeInTheDocument();
+    expect(screen.getByText(/Visual Optimization Technique Atlas \(4 Industry Patterns\)/i)).toBeInTheDocument();
+    const lab = await screen.findByRole('region', { name: /Interactive Lab: GPU 32-bank shared SRAM & fusion inspector/i });
+    fireEvent.click(within(lab).getByRole('button', { name: 'Padded [32][33]' }));
+    fireEvent.change(within(lab).getByRole('slider'), { target: { value: '32' } });
+    expect(within(lab).getByText(/1\/3 completed/i)).toBeInTheDocument();
+  });
+
   it('renders DSA CoursePage with all 8 modules and ZPD recommendation', () => {
     renderAt('/courses/dsa');
     expect(

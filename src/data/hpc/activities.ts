@@ -105,6 +105,70 @@ export const activities = {
       scenario('Four strips', 10, 'The temperature field matches the one-rank run while three interfaces exchange data.'),
     ],
   },
+  'hpc-opt-layout': {
+    title: 'AoS vs. SoA cache-line packer', control: 'Fields read per particle', min: 1, max: 8, initial: 2,
+    scenarios: [
+      scenario('AoS structs', 1, 'Reading one field from an eight-field struct uses only 12.5% of each 64-byte cache line.'),
+      scenario('SoA arrays', 2, 'Separate contiguous field arrays deliver 100% useful bytes into unit-stride SIMD lanes.'),
+      scenario('AoSoA tiles', 4, 'Four-lane structure tiles keep vector loads contiguous while grouping fields per tile.'),
+    ],
+  },
+  'hpc-opt-tiling': {
+    title: '2D cache blocking & DRAM traffic explorer', control: 'Tile edge B', min: 2, max: 16, initial: 4,
+    scenarios: [
+      scenario('Unblocked sweep', 4, 'Without blocking, inner sweeps evict matrix rows before reuse and stay at 0.25 FLOP/B.'),
+      scenario('2D L1 tiling', 8, '8 × 8 tiles fit in 32 KiB L1 cache and raise arithmetic intensity fourfold.'),
+      scenario('Oversized tile', 16, 'Three 16 × 16 FP64 panels exceed small L1 capacity and spill back to L2/DRAM.'),
+    ],
+  },
+  'hpc-opt-ilp': {
+    title: 'Superscalar FMA pipeline & ILP unroller', control: 'Independent accumulators', min: 1, max: 8, initial: 2,
+    scenarios: [
+      scenario('Single chain', 1, 'A 4-cycle FMA dependency chain issues only one operation every four cycles (12.5% peak).'),
+      scenario('Multi-accumulator', 4, 'Four independent accumulators hide the 4-cycle latency on one FMA pipeline.'),
+      scenario('Dual-port saturated', 8, 'Eight accumulators keep both superscalar FMA ports 100% occupied every cycle.'),
+    ],
+  },
+  'hpc-opt-numa': {
+    title: 'Dual-socket NUMA & false-sharing inspector', control: 'Active threads', min: 2, max: 16, initial: 8,
+    scenarios: [
+      scenario('Serial Thread-0 init', 16, 'All pages reside on Socket 0, bottlenecking sixteen threads on one memory controller.'),
+      scenario('Parallel first-touch', 16, 'Each socket touches and reads its local pages across both memory controllers.'),
+      scenario('False-sharing counters', 8, 'Unpadded adjacent counters bounce one 64-byte cache line across cores.'),
+    ],
+  },
+  'hpc-opt-gpu-mem': {
+    title: 'GPU 32-bank shared SRAM & fusion inspector', control: 'Access stride', min: 1, max: 32, initial: 4,
+    scenarios: [
+      scenario('Unpadded [32][32]', 32, 'Stride-32 column reads map all 32 warp threads into Bank 0 (32-way serialization).'),
+      scenario('Padded [32][33]', 32, 'Adding one padding column skews rows so stride-33 hits 32 distinct banks in 1 cycle.'),
+      scenario('Fused HBM pass', 1, 'Unit-stride coalesced loads plus kernel fusion eliminate intermediate HBM round-trips.'),
+    ],
+  },
+  'hpc-opt-precision': {
+    title: 'SM register budget, occupancy & Tensor Core explorer', control: 'Registers per thread', min: 24, max: 128, initial: 32,
+    scenarios: [
+      scenario('FP64 SIMT', 32, '32 registers per thread allow full 64-warp occupancy at baseline FP64 throughput.'),
+      scenario('BF16 Tensor Core', 64, '64 registers halve resident warps to 50% occupancy while Tensor Cores boost math 8×.'),
+      scenario('Register spill cliff', 120, 'Heavy register pressure drops occupancy to 25% and risks local-memory HBM spills.'),
+    ],
+  },
+  'hpc-opt-sparse': {
+    title: 'Sparse SELL-C-σ & temporal stencil explorer', control: 'Fused time steps', min: 1, max: 6, initial: 2,
+    scenarios: [
+      scenario('Ragged CSR', 1, 'Highly uneven row lengths starve wide SIMD/warp lanes and reload vectors from DRAM.'),
+      scenario('Sorted SELL-C-σ', 1, 'Sorting rows into local chunks packs SIMD lanes cleanly with minimal zero padding.'),
+      scenario('Temporal blocking', 4, 'Advancing four stencil steps in SRAM cuts DRAM sweeps fourfold.'),
+    ],
+  },
+  'hpc-opt-comm': {
+    title: 'Async MPI halo overlap & GPUDirect RDMA timeline', control: 'Network transfer ticks', min: 2, max: 12, initial: 6,
+    scenarios: [
+      scenario('Blocking + host bounce', 6, 'Host staging copies double transfer overhead while compute stalls waiting on MPI.'),
+      scenario('Async interior overlap', 6, 'MPI_Isend/Irecv overlaps the transfer behind 8 ticks of interior subdomain work.'),
+      scenario('Overlap + GPUDirect', 6, 'Direct GPU-to-NIC RDMA halves wire time so communication hides completely behind compute.'),
+    ],
+  },
 };
 
 export type HpcLabId = keyof typeof activities;

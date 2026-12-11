@@ -12,8 +12,49 @@ export const hwModule1Lessons: ConceptLesson[] = [
     estimatedMinutes: 12,
     simulatorId: 'cpu-pipeline',
     tags: ['CPU', 'Pipeline', 'L1/L2/L3 Cache', 'IPC', 'Clock Speed', 'LGA'],
+    beginnerSummary:
+      'The CPU is the computer’s fast decision-maker: it keeps tiny ultra-fast scratchpads (L1/L2/L3 caches) right inside the processor so cores do not stall waiting on slow main RAM.',
     mentalModel:
       'A CPU is a latency-obsessed serial & branch-predicting engine: it hides slow 80ns main RAM behind multi-tier nanosecond SRAM caches sitting right next to its execution cores.',
+    everydayAnalogy: {
+      title: 'A Master Chef With Countertop Prep Bowls vs. Walking Across Town to a Warehouse',
+      story:
+        'A CPU ALU is a chef who chops at superhuman speed—but if an ingredient is not on the countertop (L1 cache, ~1 second reach), walking to the walk-in fridge (L3 cache, ~12 seconds) or driving to the regional warehouse (DDR5 RAM, ~80 seconds!) forces the chef to stand idle with empty hands.',
+      mapping: [
+        { realWorld: 'Chef’s hands & cutting board', concept: 'CPU Registers & Execution Units' },
+        { realWorld: 'Spice rack right next to the stove', concept: 'L1 / L2 SRAM Caches (~1–4 ns)' },
+        { realWorld: 'Driving across town to the warehouse', concept: 'DDR5 Main RAM (~70–80 ns stall)' },
+        { realWorld: 'Pre-chopping onions before the next order arrives', concept: 'Speculative Branch Prediction' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'Two loops sum 10 million integers: Loop A walks a contiguous `int[]` array, while Loop B follows a shuffled linked list (`node = node->next`). Roughly why is Loop A 10×–30× faster?',
+      options: [
+        'C++ compilers execute array loops on the GPU automatically',
+        'Contiguous elements trigger 64-byte cache-line prefetching (L1 hits ~1 ns), whereas random pointers stall on DRAM (~80 ns) nearly every hop',
+        'Linked list integers require 64-bit floating-point arithmetic',
+      ],
+      correctIndex: 1,
+      reveal: 'Random heap pointers defeat the hardware prefetcher, paying full DRAM row-miss latency (~250+ wasted clock cycles) per node!',
+    },
+    architectureProfile: {
+      readLatency: '1 ns (L1) · 12 ns (L3) · 75 ns (DDR5)',
+      writeLatency: '1 ns (Store Buffer) · ~75 ns (DRAM writeback)',
+      throughputCeiling: '4–8 retired instructions/cycle/core',
+      stateFootprint: '32–64 KB L1 · 1–2 MB L2/core · 32–96 MB L3',
+      blastRadius: 'Thermal throttling or unstable Vcore crashes the entire OS kernel (MCE / WHEA).',
+      scaleBenchmark: '5.5 GHz × 16 cores · 64B cache lines',
+    },
+    glossary: {
+      'IPC (Instructions Per Cycle)': 'Average number of machine instructions completed per clock tick—driven by pipeline width, OoO execution, and cache hits.',
+      '64-Byte Cache Line': 'Smallest unit of transfer between RAM and CPU caches; touching 1 byte pulls its 64-byte neighborhood.',
+      'Branch Predictor': 'Hardware state machine guessing `if/else` outcomes ahead of time so the 14–19 stage pipeline stays full.',
+      'IMC (Integrated Memory Controller)': 'Circuitry inside the CPU package communicating directly with RAM DIMMs over dual/multi channels.',
+      'IHS (Integrated Heat Spreader)': 'Nickel-plated copper lid distributing die hotspot heat into the cooler coldplate.',
+    },
+    feynmanPrompt:
+      'Explain why two CPUs with identical 4.0 GHz clock speeds can perform 2× differently, and why a RAM miss hurts an out-of-order CPU pipeline so badly.',
     keyTakeaways: [
       'Every instruction steps through Fetch → Decode → Execute → Memory → Writeback across pipelined clock cycles.',
       'Performance = Clock Frequency × IPC (Instructions Per Cycle) × Active Cores—never judge speed by GHz alone.',
@@ -112,11 +153,12 @@ export const hwModule1Lessons: ConceptLesson[] = [
         ],
       },
     ],
-    codeBlueprint: {
-      title: 'Cache-Friendly Sequential Array vs. Pointer-Chasing',
-      language: 'cpp',
-      caption: 'Sequential arrays exploit hardware prefetchers and 64-byte L1 cache lines, running 10x–30x faster than scattered heap pointers.',
-      code: `// Cache-friendly: hardware prefetcher streams contiguous 64B cache lines into L1
+    codeBlueprints: [
+      {
+        title: 'Cache-Friendly Sequential Array vs. Pointer-Chasing',
+        language: 'cpp',
+        caption: 'Sequential arrays exploit hardware prefetchers and 64-byte L1 cache lines, running 10x–30x faster than scattered heap pointers.',
+        code: `// Cache-friendly: hardware prefetcher streams contiguous 64B cache lines into L1
 long sumContiguous(const std::vector<int>& arr) {
     long total = 0;
     for (int x : arr) total += x; // ~1ns per cache line
@@ -129,7 +171,18 @@ long sumLinkedList(const Node* head) {
     while (head) { total += head->val; head = head->next; }
     return total;
 }`,
-    },
+      },
+      {
+        title: 'Inspect CPU Cache Hierarchy & IPC Hardware Counters',
+        language: 'bash',
+        caption: 'Measure real Instructions Per Cycle (IPC), cache misses, and branch mispredictions with Linux perf.',
+        code: `# Show L1d/L2/L3 cache geometry and NUMA topology
+lscpu -C
+
+# Measure IPC, LLC-load-misses, and branch mispredictions on a real binary
+perf stat -e cycles,instructions,branches,branch-misses,LLC-loads,LLC-load-misses ./my_benchmark`,
+      },
+    ],
     tradeOffs: [
       {
         approach: 'High-IPC / High-Clock Cores (Desktop / Gaming)',
@@ -206,8 +259,45 @@ long sumLinkedList(const Node* head) {
     estimatedMinutes: 9,
     simulatorId: 'thermal-cooler',
     tags: ['Thermal', 'Heatpipes', 'TDP', 'PWM Fan', 'Throttling', 'Airflow'],
+    beginnerSummary:
+      'Every watt of electricity entering a CPU turns straight into heat; coolers use copper bases, vapor-filled heatpipes, and aluminum fins to carry that heat into moving air before silicon hits ~100°C.',
     mentalModel:
       'Every watt consumed by silicon becomes heat; coolers are continuous heat conveyor belts moving thermal energy from a tiny 2cm² die into moving room air via phase-change vapor.',
+    everydayAnalogy: {
+      title: 'Boiling Steam Pipes Carrying Stove Heat Out a Radiating Car Grille',
+      story:
+        'Heat trapped on a tiny 2 cm² CPU die is as dense as a kitchen stove burner. A solid bar of metal conducts slowly, so heatpipes use tiny drops of sealed vacuum water that boil instantly at the CPU base, race upward as steam, condense along dozens of aluminum radiator fins, and blow warm air out the rear fan.',
+      mapping: [
+        { realWorld: 'Stove burner hotplate', concept: 'CPU Compute Die Heat Flux (W/cm²)' },
+        { realWorld: 'Greasing a pan to remove tiny air pockets', concept: 'Thermal Interface Paste (TIM)' },
+        { realWorld: 'Steam rising & condensing in radiator tubes', concept: 'Phase-Change Sintered Heatpipes' },
+        { realWorld: 'Speed-controlled radiator fan', concept: '4-Pin PWM Static-Pressure Fan' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You double your CPU core voltage during manual overclocking while leaving clock speed constant (`P ≈ C × V² × f`). How much hotter does dynamic switching power get?',
+      options: ['2× hotter', '4× hotter (quadruples with V²!)', 'Only +10% hotter'],
+      correctIndex: 1,
+      reveal: 'Dynamic power scales linearly with frequency (f) but QUADRATICALLY with voltage (V²)! Lowering unnecessary voltage (undervolting) cuts heat dramatically.',
+    },
+    architectureProfile: {
+      readLatency: 'Thermal τ: 2s (Air) · 30s+ (Liquid mass)',
+      writeLatency: 'TjMax throttle response <1 ms',
+      throughputCeiling: '100W (Stock) – 300W+ (240/360 AIO)',
+      stateFootprint: 'Copper base + 4–7 × 6mm heatpipes',
+      blastRadius: 'Dead AIO pump or dry paste pegs TjMax in <3s, cutting CPU clocks by 60%+.',
+      scaleBenchmark: 'θ_ja ≈ 0.25–0.35 °C/W on dual towers',
+    },
+    glossary: {
+      'TDP / PPT (Package Power)': 'Sustained thermal watts a cooling solution must remove at max continuous boost.',
+      'TjMax (Thermal Junction Max)': 'Peak safe silicon temperature (~95–105°C) where hardware throttling immediately engages.',
+      'TIM (Thermal Interface Material)': 'Paste or phase-change pad filling microscopic air gaps between the CPU IHS and cooler base.',
+      'PWM (Pulse-Width Modulation)': '4-pin fan signaling pulsing 12V duty cycles at 25 kHz to control RPM without voltage droop.',
+      'Thermal Resistance (θ)': 'Temperature rise in °C per watt of heat load; lower °C/W keeps silicon cooler under heavy loads.',
+    },
+    feynmanPrompt:
+      'Explain why heatpipes outperform solid copper bars and why modern CPUs boost higher when given lower thermal resistance.',
     keyTakeaways: [
       'Thermal paste fills microscopic air gaps (air is an insulator) between the CPU IHS and the cooler coldplate.',
       'Heatpipes use sealed liquid-to-vapor phase transitions inside sintered copper wicks to move heat orders of magnitude faster than solid copper.',
@@ -291,20 +381,45 @@ long sumLinkedList(const Node* head) {
           'Every transistor switch charges and discharges tiny capacitances, converting electrical watts directly into heat (`P ≈ C × V² × f`). Because a modern CPU packs 150W–250W onto an area smaller than a postage stamp, heat flux density rivals a kitchen stove burner.',
           'Thermal Interface Material (paste or phase-change pads) fills microscopic valleys between the IHS and coldplate. From there, heatpipes boil tiny drops of purified water under partial vacuum, carrying vapor rapidly to the cool aluminum fins where a PWM fan sweeps the energy out the rear chassis exhaust.',
         ],
+        callout: {
+          kind: 'formula',
+          title: 'Thermal Headroom Equation',
+          body: 'T_junction = T_ambient + Power_Watts × θ_total (°C/W)   |   Lower θ unlocks higher Precision Boost / Thermal Velocity clocks',
+        },
+      },
+      {
+        id: 'air-vs-liquid-dynamics',
+        title: 'Thermal Capacity, Transient Spikes & Acoustic Hysteresis',
+        paragraphs: [
+          'Air coolers have small thermal mass—when a compiler burst hits 200W, temperature jumps within 1–2 seconds—but have zero moving pump parts and last decades. Liquid AIOs carry water’s high specific heat capacity, absorbing 20–60 second burst loads gradually before reaching steady-state radiator saturation.',
+          'Well-tuned controllers pair fan curves with step-down hysteresis (±3–5°C) and multi-second ramp delays so browser page loads do not cause distracting fan-speed surges.',
+        ],
       },
     ],
-    codeBlueprint: {
-      title: 'Hysteresis-Smoothed PWM Fan Curve Logic',
-      language: 'python',
-      caption: 'Production fan controllers apply hysteresis (±3°C) so fans do not ramp loudly up and down on brief 1-second load spikes.',
-      code: `def compute_pwm_duty(temp_c: float, prev_duty: int) -> int:
+    codeBlueprints: [
+      {
+        title: 'Hysteresis-Smoothed PWM Fan Curve Logic',
+        language: 'python',
+        caption: 'Production fan controllers apply hysteresis (±3°C) so fans do not ramp loudly up and down on brief 1-second load spikes.',
+        code: `def compute_pwm_duty(temp_c: float, prev_duty: int) -> int:
     # Linear ramp from 30% @ 40C to 100% @ 85C
     target = int(min(100, max(30, 30 + (temp_c - 40) * (70 / 45))))
     # Apply hysteresis band to avoid annoying acoustic oscillation
     if abs(target - prev_duty) < 5 and temp_c < 90:
         return prev_duty
     return target`,
-    },
+      },
+      {
+        title: 'Monitor Linux Thermal Zones & CPU Throttling Events',
+        language: 'bash',
+        caption: 'Read per-package temperatures, fan RPMs, and kernel thermal throttle counters in real time.',
+        code: `# Inspect lm-sensors temperatures, voltages, and 4-pin PWM fan speeds
+sensors
+
+# Check if any core experienced thermal throttling since boot
+cat /sys/devices/system/cpu/cpu0/thermal_throttle/package_throttle_count`,
+      },
+    ],
     tradeOffs: [
       {
         approach: 'Dual-Tower Air Cooler',
@@ -381,8 +496,49 @@ long sumLinkedList(const Node* head) {
     estimatedMinutes: 12,
     simulatorId: 'gpu-parallel',
     tags: ['GPU', 'SIMD', 'VRAM', 'Tensor Cores', 'PCIe x16', 'Parallelism'],
+    beginnerSummary:
+      'While a CPU spends transistors to finish one complex task at a time blazingly fast, a GPU packs thousands of simple math cores and ultra-wide VRAM to crunch millions of pixels or AI numbers at once.',
     mentalModel:
       'If a CPU is 8 Formula-1 cars finishing sequential obstacle courses fast, a GPU is a fleet of 10,000 buses moving millions of pixels and matrix weights simultaneously.',
+    everydayAnalogy: {
+      title: 'Eight Ferraris vs. Ten Thousand City Buses Moving a Stadium Crowd',
+      story:
+        'If 1 person needs to cross town fast, take a Ferrari (CPU—lowest single-trip latency). If 200,000 fans need to reach a stadium at once (4K pixels or matrix weights), 10,000 buses (GPU) carry the entire crowd in two trips even though each bus drives at a modest speed.',
+      mapping: [
+        { realWorld: '8 low-latency Ferraris', concept: 'CPU High-Clock OoO Cores' },
+        { realWorld: '10,000 synchronized buses', concept: 'GPU SIMT Warps / Streaming Multiprocessors' },
+        { realWorld: '12-lane loading highway straight to the buses', concept: 'GDDR6X / HBM3e VRAM Bus (1+ TB/s)' },
+        { realWorld: 'Single-lane bridge from city hall to bus depot', concept: 'PCIe Host-to-Device Bus (32–64 GB/s)' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You need to multiply 100 pairs of tiny 4-element vectors once per call. Should you send them over PCIe to a 16,000-core RTX GPU, or run them on your CPU?',
+      options: [
+        'Run on the CPU (~microseconds total)—PCIe copy + kernel launch overhead makes the GPU slower on tiny unbatched jobs!',
+        'Always use the GPU because 16,000 cores beats 16 cores automatically',
+        'Both finish in identical nanoseconds',
+      ],
+      correctIndex: 0,
+      reveal: 'PCIe kernel launch + host-to-device copy incurs ~5–50 µs of fixed latency. Always batch work into large tensors before crossing PCIe!',
+    },
+    architectureProfile: {
+      readLatency: '200–400 cycles (hidden via warp switching)',
+      writeLatency: '~5–20 µs kernel launch + PCIe H2D copy',
+      throughputCeiling: '10–1,000+ TFLOPS (FP32 / Tensor FP8)',
+      stateFootprint: '8–80 GB GDDR6X / HBM3e · 500–4,800 GB/s',
+      blastRadius: 'PCIe slot seated at x4/x1 or loose 12V-2x6 plug throttles bandwidth or crashes under load.',
+      scaleBenchmark: 'H100 HBM3: 3.35 TB/s vs DDR5 ~96 GB/s',
+    },
+    glossary: {
+      'SIMT (Single Instruction, Multiple Threads)': 'GPU execution model where a 32-thread warp executes the same instruction in lockstep.',
+      'Streaming Multiprocessor (SM)': 'Cluster of CUDA/shader cores, warp schedulers, registers, and on-chip shared SRAM.',
+      'GDDR6X / HBM3e VRAM': 'High-bandwidth graphics/AI memory wired over 256-bit to 5120-bit buses directly next to the GPU die.',
+      'Tensor Core': 'Specialized matrix multiply-accumulate unit executing 4×4 or 16×16 tiles per cycle for AI training/inference.',
+      'Warp Divergence': 'Performance loss when threads inside one 32-thread warp branch down different `if/else` paths.',
+    },
+    feynmanPrompt:
+      'Explain how GPUs hide 400-cycle VRAM latency without giant L3 caches, and why PCIe bandwidth limits unbatched GPU calls.',
     keyTakeaways: [
       'GPUs dedicate silicon die area to thousands of lightweight ALUs (CUDA/Stream cores) instead of giant branch predictors and L3 caches.',
       'Wide memory buses (256-bit to 4096-bit HBM) deliver 500–3,000+ GB/s VRAM bandwidth—10x higher than system DDR5 RAM.',
@@ -475,19 +631,44 @@ long sumLinkedList(const Node* head) {
           'A CPU spends ~70% of its transistors on control logic, speculative branch predictors, and huge L1/L2/L3 caches to make one thread blazingly fast. A GPU flips that budget: tiny control units, minimal cache per core, and thousands of simple ALUs grouped into Streaming Multiprocessors (SMs) executing warps of 32 threads in lockstep (SIMT).',
           'Because GPUs hide memory latency by rapidly swapping between thousands of ready warps rather than caching everything, they pair with ultra-wide GDDR6X or stacked HBM3e VRAM delivering 1,000+ GB/s.',
         ],
+        callout: {
+          kind: 'insight',
+          title: 'Zero-Cost Warp Context Switching',
+          body: 'Unlike CPU threads that spend ~1,000+ cycles swapping OS contexts, GPU SMs keep thousands of warp register states live simultaneously—switching stalled warps in 1 clock cycle.',
+        },
+      },
+      {
+        id: 'pcie-vs-nvlink-bottlenecks',
+        title: 'VRAM Coalescing, Tensor Cores & The PCIe Transfer Wall',
+        paragraphs: [
+          'Even PCIe 5.0 x16 moves at most ~64 GB/s—more than 50× slower than HBM3 VRAM inside an AI accelerator (~3,350 GB/s). High-performance graphics and ML pipelines fuse operations on-GPU so tensors never ping-pong across PCIe between layers.',
+          'When adjacent threads in a warp read consecutive 32-bit addresses (`ptr[tid]`), the memory controller coalesces all 32 loads into a single 128-byte DRAM burst transaction instead of 32 separate stalls.',
+        ],
       },
     ],
-    codeBlueprint: {
-      title: 'CUDA Parallel Vector Add Kernel (1 Thread Per Element)',
-      language: 'cpp',
-      caption: 'Instead of looping sequentially, a GPU launches millions of lightweight threads indexed directly by block and thread ID.',
-      code: `__global__ void vectorAdd(const float* A, const float* B, float* C, int N) {
+    codeBlueprints: [
+      {
+        title: 'CUDA Parallel Vector Add Kernel (1 Thread Per Element)',
+        language: 'cpp',
+        caption: 'Instead of looping sequentially, a GPU launches millions of lightweight threads indexed directly by block and thread ID.',
+        code: `__global__ void vectorAdd(const float* A, const float* B, float* C, int N) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         C[idx] = A[idx] + B[idx]; // Executed across thousands of cores simultaneously
     }
 }`,
-    },
+      },
+      {
+        title: 'Inspect GPU Clocks, VRAM Bandwidth & PCIe Link Width',
+        language: 'bash',
+        caption: 'Verify your discrete GPU negotiated full PCIe Gen4/5 x16 lanes and check VRAM/SM utilization live.',
+        code: `# Watch live GPU SM utilization, VRAM usage, power watts, and PCIe Gen/Link width
+nvidia-smi -q -d POWER,CLOCK,PCIE
+
+# Continuous 500ms telemetry dashboard
+nvidia-smi dmon -s pucm -d 1`,
+      },
+    ],
     tradeOffs: [
       {
         approach: 'Discrete PCIe GPU (GDDR6X)',

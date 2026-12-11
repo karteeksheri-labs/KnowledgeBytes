@@ -297,6 +297,11 @@ SELECT pg_size_pretty(pg_relation_size('idx_orders_status'));`,
           'Cache Penetration: Queries for non-existent IDs (user=-1) miss cache and DB every time → Fix by caching null placeholders or using a Bloom Filter.',
           'Cache Avalanche: Thousands of keys expire at the exact same second → Fix by adding random ±15% jitter to every TTL.',
         ],
+        callout: {
+          kind: 'warning',
+          title: 'Never Leave Cache-Aside Unbounded or Un-Jittered',
+          body: 'Synchronized TTL expiration causes simultaneous cache-miss avalanches, and missing keys without negative caching/Bloom filters turn bots into direct database DoS vectors.',
+        },
       },
     ],
     codeBlueprints: [

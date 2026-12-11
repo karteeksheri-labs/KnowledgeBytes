@@ -204,6 +204,54 @@ export interface InterviewBlueprint {
   staffDeepDives: string[];
 }
 
+export type VisualSchematicKind =
+  | 'aos-soa'
+  | 'aosoa-tile'
+  | 'hot-cold-split'
+  | 'cache-align'
+  | 'loop-interchange'
+  | 'cache-blocking'
+  | 'loop-fusion'
+  | 'streaming-store'
+  | 'ilp-accumulators'
+  | 'fma-strength'
+  | 'branchless-mask'
+  | 'restrict-aliasing'
+  | 'numa-first-touch'
+  | 'thread-affinity'
+  | 'false-sharing-pad'
+  | 'thread-privatization'
+  | 'gpu-coalescing'
+  | 'bank-conflict-pad'
+  | 'gpu-kernel-fusion'
+  | 'cp-async-pipeline'
+  | 'tensor-core-mma'
+  | 'iterative-refinement'
+  | 'register-occupancy'
+  | 'warp-shuffle'
+  | 'sparse-sell-c'
+  | 'morton-reordering'
+  | 'temporal-blocking'
+  | 'fmm-fft-cut'
+  | 'mpi-async-overlap'
+  | 'gpudirect-rdma'
+  | 'message-aggregation'
+  | 'collective-io-striping';
+
+export interface VisualTechniqueCard {
+  id: string;
+  name: string;
+  bottleneck: string;
+  speedup: string;
+  beforeLabel: string;
+  afterLabel: string;
+  schematic: VisualSchematicKind;
+  visualExplanation: string;
+  whenToUse: string;
+  codeSnippet: string;
+  codeLanguage: string;
+}
+
 export interface ConceptLesson {
   id: string;
   slug: string;
@@ -229,6 +277,7 @@ export interface ConceptLesson {
   sections: LessonSection[];
   codeBlueprint?: CodeBlueprint;
   codeBlueprints?: CodeBlueprint[];
+  visualTechniques?: VisualTechniqueCard[];
   hardwareAnatomy?: HardwareAnatomy;
   tradeOffs: TradeOffRow[];
   productionCases: ProductionCase[];

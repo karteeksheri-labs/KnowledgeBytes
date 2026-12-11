@@ -94,6 +94,14 @@ export const module2Lessons: ConceptLesson[] = [
           body: 'Use REST or GraphQL at the public edge/BFF for clients, and gRPC + Protobuf inside the datacenter between microservices.',
         },
       },
+      {
+        id: 'schema-evolution-and-safety',
+        title: 'Schema Evolution, Field Tags & GraphQL Cost Guardrails',
+        paragraphs: [
+          'In gRPC/Protobuf, every field carries a numeric tag (`= 1`, `= 2`) on the wire instead of JSON key strings. Never reuse a deleted field number (mark it `reserved 4;`)—otherwise older clients misread newly added fields of a different type.',
+          'For public GraphQL endpoints, defend against maliciously deep queries (`user.friends.friends...`) by pairing **Persisted Queries** (clients send a pre-registered SHA-256 query ID so CDNs can even cache GET requests) with explicit **query depth & complexity budgets**.',
+        ],
+      },
     ],
     codeBlueprints: [
       {
@@ -905,14 +913,28 @@ return {1, tokens}`,
       {
         title: 'Circuit Breaker State Machine',
         language: 'Go',
-        caption: 'Short-circuits failing dependencies when failure counts exceed threshold and probes recovery in Half-Open.',
+        caption: 'Mutex-guarded circuit breaker admitting a single canary probe in HalfOpen state.',
         code: `type State int
 const ( Closed State = iota; Open; HalfOpen )
 
+type Breaker struct {
+    mu            sync.Mutex
+    state         State
+    openUntil     time.Time
+    probeInFlight bool
+}
+
 func (cb *Breaker) Allow() bool {
+    cb.mu.Lock()
+    defer cb.mu.Unlock()
     if cb.state == Open && time.Now().After(cb.openUntil) {
         cb.state = HalfOpen
-        return true // allow canary probe
+        cb.probeInFlight = false
+    }
+    if cb.state == HalfOpen {
+        if cb.probeInFlight { return false } // serialize canary probes
+        cb.probeInFlight = true
+        return true
     }
     return cb.state == Closed
 }`,

@@ -106,17 +106,23 @@ export const module8StaffLessons: ConceptLesson[] = [
       {
         title: 'Idempotent Charge + Balanced Ledger Transaction (SQL)',
         language: 'sql',
-        caption: 'Enforces unique idempotency lock and inserts zero-sum double-entry rows atomically.',
+        caption: 'Atomic Postgres CTE claims the idempotency key and inserts zero-sum ledger rows ONLY if the claim succeeded.',
         code: `BEGIN;
-  INSERT INTO idempotency_keys (key, request_hash, status)
-  VALUES (:idem_key, :sha256_body, 'COMPLETED')
-  ON CONFLICT (key) DO NOTHING;
-
-  -- Insert balanced double-entry rows (total debits == total credits == 5000 cents)
-  INSERT INTO ledger_entries (tx_id, account_id, debit_cents, credit_cents) VALUES
-    (:tx_id, 'customer_clearing', 5000, 0),
+  WITH idem_claim AS (
+    INSERT INTO idempotency_keys (key, request_hash, status)
+    VALUES (:idem_key, :sha256_body, 'COMPLETED')
+    ON CONFLICT (key) DO NOTHING
+    RETURNING key
+  )
+  -- Insert balanced double-entry rows only on first-time claim (Debits == Credits == 5000 cents)
+  INSERT INTO ledger_entries (tx_id, account_id, debit_cents, credit_cents)
+  SELECT v.tx_id, v.account_id, v.debit_cents, v.credit_cents
+  FROM (VALUES
+    (:tx_id, 'customer_clearing', 5000,    0),
     (:tx_id, 'merchant_payable',     0, 4825),
-    (:tx_id, 'platform_fee',         0,  175);
+    (:tx_id, 'platform_fee',         0,  175)
+  ) AS v(tx_id, account_id, debit_cents, credit_cents)
+  WHERE EXISTS (SELECT 1 FROM idem_claim);
 COMMIT;`,
       },
       {

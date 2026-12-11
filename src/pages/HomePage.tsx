@@ -28,7 +28,7 @@ const LEARNING_PILLARS = [
   {
     icon: Compass,
     title: '1. Concrete Before Abstract',
-    desc: 'Every DSA topic opens with an everyday story (coat checks, theater seats, hospital triage) before any code or Big-O notation.',
+    desc: 'Every topic opens with an everyday story (coat checks, theater seats, coffee shops, hospital triage) before formulas or notation.',
     tone: 'text-amber-500',
   },
   {

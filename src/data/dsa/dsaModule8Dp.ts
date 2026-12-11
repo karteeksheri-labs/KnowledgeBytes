@@ -40,6 +40,12 @@ export const dsaModule8Lessons: ConceptLesson[] = [
       space: 'O(n) table (often reducible to O(1))',
       scaleExample: 'Stairs(50): Naive = ~40 BILLION calls (minutes) vs DP = 51 loops (< 1 µs)',
     },
+    glossary: {
+      'Overlapping Subproblems': 'Property where naive recursion repeatedly solves the exact same subproblem inputs.',
+      'Optimal Substructure': 'Property where an optimal global solution can be built directly from optimal solutions to smaller subproblems.',
+      'Memoization': 'Top-down recursion paired with a cache storing computed results keyed by state parameters.',
+      'Tabulation': 'Bottom-up iterative computation filling a DP table in dependency order to eliminate call-stack overhead.',
+    },
     feynmanPrompt:
       'Explain the 3 ingredients you write to design ANY DP solution (State, Recurrence Transition, Base Case).',
     keyTakeaways: [
@@ -74,6 +80,19 @@ export const dsaModule8Lessons: ConceptLesson[] = [
         paragraphs: [
           'Memoization is effortless to write from a recursive brute force—just add a `@cache` / `memo` map! Tabulation eliminates recursion stack overhead and makes rolling-array O(1) space optimization easy (like keeping only `prev1, prev2` for Climbing Stairs).',
         ],
+      },
+      {
+        id: 'state-design-and-space-compression',
+        title: 'State Design & Space Compression',
+        paragraphs: [
+          'The hardest step in dynamic programming is naming every piece of history your decision still depends on. For House Robber, only `i` matters; for Best Time to Buy & Sell Stock with Cooldown, state expands to `(day, holding, cooldown)`.',
+          'Once a 1D recurrence only reads `dp[i - 1]` and `dp[i - 2]`, replace the entire array with two scalar variables—keeping O(n) time while collapsing memory from O(n) to O(1).',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Top-Down vs. Bottom-Up Checklist',
+          body: 'Start with a recurrence on paper (`dp[i] = min/max/sum(...)`), verify base cases on `i = 0` and `i = 1`, then compress dimensions if each step depends only on a constant window.',
+        },
       },
     ],
     codeBlueprints: [
@@ -199,6 +218,12 @@ export const dsaModule8Lessons: ConceptLesson[] = [
       space: 'O(m · n) or O(min(m,n)) compressed',
       scaleExample: 'Git diff & Levenshtein Edit Distance both rely on 2D string DP',
     },
+    glossary: {
+      '2D DP Table': 'Matrix `dp[i][j]` capturing the optimal answer over prefixes of two sequences or item-index vs. remaining capacity.',
+      '0/1 Knapsack': 'Classic choice DP where each item is taken at most once: `max(skip, val + dp[i-1][w - wt])`.',
+      'Edit Distance': 'Minimum insertions, deletions, and substitutions to transform string A into string B via Levenshtein recurrence.',
+      'Path Reconstruction': 'Walking backward from `dp[m][n]` along winning transitions to recover exact chosen items or alignment edits.',
+    },
     feynmanPrompt:
       'Compare the 3 neighbor transitions in Edit Distance (Insert, Delete, Substitute) in plain English.',
     keyTakeaways: [
@@ -233,6 +258,19 @@ export const dsaModule8Lessons: ConceptLesson[] = [
         paragraphs: [
           'The bottom-right corner gives the optimal VALUE. To recover WHICH items were packed (or WHICH characters matched), simply walk backward from `dp[n][W]`: if `dp[i][w] !== dp[i-1][w]`, item `i` was taken, so subtract `weight[i]` and step up!',
         ],
+      },
+      {
+        id: 'rolling-array-and-loop-direction',
+        title: '1D Rolling-Array Compression & Iteration Direction',
+        paragraphs: [
+          'Because row `i` in LCS, Edit Distance, or 0/1 Knapsack only reads row `i - 1`, you can compress an O(m·n) table to O(n) space using one 1D array (saving up to 99% of RAM on large inputs).',
+          'Watch the inner loop direction carefully! In **0/1 Knapsack** you MUST iterate capacity `w` backward (`W` down to `wt[i]`) so each item is used once; in **Unbounded Knapsack / Coin Change**, iterating forward intentionally lets an item build on itself.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Forward vs. Backward 1D Loop',
+          body: 'Backward capacity loop = at most 1 copy per item (0/1 Knapsack). Forward capacity loop = unlimited copies per item (Coin Change / Unbounded Knapsack).',
+        },
       },
     ],
     codeBlueprints: [

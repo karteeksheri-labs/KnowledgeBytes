@@ -12,8 +12,49 @@ export const hwModule3Lessons: ConceptLesson[] = [
     estimatedMinutes: 11,
     simulatorId: 'motherboard-bus',
     tags: ['Motherboard', 'VRM', 'ATX', 'DIMM', 'DMI', 'PCB Layers'],
+    beginnerSummary:
+      'The motherboard is the copper circuit highway linking your CPU, RAM, GPU, and storage while transforming 12V power-supply energy down to exact ~1.1V current for silicon chips.',
     mentalModel:
       'The motherboard is the nervous system and power grid of the PC: 6-to-12-layer copper highways route multi-GHz signals between CPU, RAM, GPU, and storage while VRMs transform 12V PSU power into clean ~1.2V silicon current.',
+    everydayAnalogy: {
+      title: 'City Power Substations + Express Bridges vs. One Shared Feeder Road',
+      story:
+        'A motherboard puts express multi-lane bridges directly between the CPU and the top GPU/NVMe slots (zero stop lights). Lower motherboard slots route through a neighborhood hub (Chipset) connected back to the CPU over one narrow bridge (DMI). Right next to the CPU sit neighborhood electrical substations (VRMs) stepping 12V down to 1.1V cleanly.',
+      mapping: [
+        { realWorld: 'Express highway directly to the CPU socket', concept: 'CPU-Direct PCIe & DIMM Traces' },
+        { realWorld: 'Shared neighborhood traffic roundabout', concept: 'Chipset (PCH) + DMI Uplink' },
+        { realWorld: 'Step-down neighborhood transformer', concept: 'VRM Buck Converter Phases' },
+        { realWorld: 'Wiggly highway detours so cars arrive together', concept: 'Serpentine Length-Matched Traces' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You install three PCIe Gen4 x4 NVMe SSDs into chipset-routed M.2 slots and read all three at 7 GB/s simultaneously over a DMI 4.0 x8 uplink (~16 GB/s max). What total speed reaches the CPU?',
+      options: [
+        '21 GB/s (3 × 7 GB/s)',
+        'Capped below ~16 GB/s total because all chipset devices share the single DMI bottleneck back to the CPU!',
+        '0 GB/s until you unplug two drives',
+      ],
+      correctIndex: 1,
+      reveal: 'Every USB, SATA, NIC, and secondary M.2 port behind the PCH/Chipset contends for that single shared DMI uplink back to the CPU!',
+    },
+    architectureProfile: {
+      readLatency: '<1 ns trace flight · +DMI hop via PCH',
+      writeLatency: 'Sub-mV VRM ripple response (<10 µs transient)',
+      throughputCeiling: 'PCIe 5.0 x16 (64 GB/s) + 16 GB/s DMI',
+      stateFootprint: '6–12 copper PCB layers · 12–20 VRM phases',
+      blastRadius: 'Weak VRMs thermal-throttle 200W+ CPUs; bent socket pins drop RAM channels or PCIe lanes.',
+      scaleBenchmark: 'Matched trace tolerance <0.1 mm skew',
+    },
+    glossary: {
+      'VRM (Voltage Regulator Module)': 'Buck-converter array (DrMOS MOSFETs + ferrite chokes + capacitors) stepping +12V down to ~1.1V CPU Vcore.',
+      'PCH / Chipset': 'I/O hub aggregating USB, SATA, Ethernet, and secondary PCIe/M.2 lanes over a DMI uplink to the CPU.',
+      'DMI (Direct Media Interface)': 'PCIe-like point-to-point trunk connecting the CPU to the motherboard Chipset.',
+      'Serpentine Length Matching': 'Intentional copper trace zig-zags ensuring parallel bus signals arrive synchronized to the picosecond.',
+      'CPU-Direct Lanes': 'High-speed PCIe lanes wired straight to CPU socket pins with zero intermediate chipset hop.',
+    },
+    feynmanPrompt:
+      'Explain why plugging your GPU or primary OS NVMe drive into lower chipset slots hurts performance compared to the top CPU-direct slots.',
     keyTakeaways: [
       'Trace lengths between CPU and RAM/PCIe are serpentine-matched to millimeter tolerances so parallel signals arrive in the same picosecond.',
       'Top PCIe x16 and top M.2 NVMe connect straight to the CPU; secondary slots share a narrower DMI/x4 link through the Chipset (PCH).',
@@ -115,6 +156,40 @@ export const hwModule3Lessons: ConceptLesson[] = [
           'A modern motherboard isn’t a flat 2D board—it is a sandwich of 6 to 12 fiberglass and copper foil layers. Dedicated internal ground and power planes shield 30+ Gbps differential PCIe Gen5 signals from electromagnetic crosstalk.',
           'Look closely at the zig-zag ("serpentine") copper traces snaking toward the RAM slots: engineers add intentional wiggles to shorter paths so every data bit in a 64-bit memory bus arrives within picoseconds of its neighbors.',
         ],
+        callout: {
+          kind: 'insight',
+          title: 'Phase Doubling vs. True VRM Power Stages',
+          body: 'More parallel VRM stages share high amperage (~200A+), spreading heat evenly and keeping MOSFETs efficient without screaming fans or thermal throttling.',
+        },
+      },
+      {
+        id: 'cpu-direct-vs-pch',
+        title: 'CPU-Direct Lanes vs. Chipset Multiplexing',
+        paragraphs: [
+          'Desktop CPUs expose 20–28 PCIe lanes directly from the package: typically x16 to the top GPU slot and x4 to the top M.2 NVMe slot (plus x4–x8 DMI to the Chipset).',
+          'Because the Chipset shares that DMI uplink across USB ports, Wi-Fi, 2.5GbE LAN, SATA, and extra M.2 drives, always place latency-critical GPUs and OS NVMe SSDs in the CPU-direct top slots.',
+        ],
+      },
+    ],
+    codeBlueprints: [
+      {
+        title: 'Inspect PCIe Root Complexes, CPU-Direct vs. Chipset Slots',
+        language: 'bash',
+        caption: 'Visualize the exact PCIe tree topology on Linux to verify GPUs and NVMe drives sit on CPU root ports.',
+        code: `# Show hierarchical PCIe bus tree linking root complexes, switches, and endpoints
+lspci -tv
+
+# Print negotiated Gen speed & lane width for every PCIe device
+sudo lspci -vvv | grep -E "^[0-9a-f]|LnkSta:"`,
+      },
+      {
+        title: 'VRM Efficiency & Buck Power Loss Estimator',
+        language: 'typescript',
+        caption: 'Compute VRM wasted thermal watts that motherboard heatsinks must dissipate under full CPU load.',
+        code: `export function estimateVrmHeatWatts(cpuWatts: number, vrmEfficiency = 0.89) {
+  const inputWatts = cpuWatts / vrmEfficiency;
+  return { inputWatts: +inputWatts.toFixed(1), vrmHeatWatts: +(inputWatts - cpuWatts).toFixed(1) };
+}`,
       },
     ],
     tradeOffs: [
@@ -193,8 +268,49 @@ export const hwModule3Lessons: ConceptLesson[] = [
     estimatedMinutes: 10,
     simulatorId: 'uefi-boot',
     tags: ['UEFI', 'BIOS', 'POST', 'CMOS', 'Chipset', 'ACPI', 'Secure Boot'],
+    beginnerSummary:
+      'When you press the power button, the CPU wakes up knowing nothing about your RAM or SSD—UEFI firmware inside a tiny motherboard flash chip initializes the hardware and hands control cleanly to your OS.',
     mentalModel:
       'Before Windows or Linux exists in RAM, the motherboard has amnesia—UEFI firmware wakes from a tiny SPI flash chip, trains RAM timings, enumerates PCIe devices, and hands the hardware map to the OS bootloader.',
+    everydayAnalogy: {
+      title: 'Airplane Preflight Checklist Before Passengers Board',
+      story:
+        'A plane cannot take off until pilots run a fixed checklist stored in a laminated binder (SPI NOR Flash): check fuel pressure (`PWR_OK`), calibrate the landing gear (PEI RAM training), discover every wing sensor (DXE PCIe scan), verify boarding manifests (Secure Boot), and only then hand the flight deck to the crew (OS kernel).',
+      mapping: [
+        { realWorld: 'Laminated preflight binder on board', concept: 'SPI NOR Flash UEFI Chip' },
+        { realWorld: 'Calibrating tire/gear pressure before taxi', concept: 'PEI DDR5 Memory Training' },
+        { realWorld: 'Scanning flaps & sensors across wings', concept: 'DXE PCIe Enumeration & ACPI Tables' },
+        { realWorld: 'Backup watch battery keeping cockpit clock', concept: 'CR2032 CMOS Battery' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'During UEFI Phase 2 (SEC), main DDR5 RAM has NOT been trained or initialized yet. Where does the C firmware code put its stack to run memory training?',
+      options: [
+        'On the spinning HDD',
+        'It configures the CPU’s own L1/L2/L3 SRAM cache temporarily as Cache-as-RAM (CAR)!',
+        'Inside the GPU VRAM',
+      ],
+      correctIndex: 1,
+      reveal: 'Because DRAM does not respond until PEI trains its timings, SEC/PEI firmware locks CPU cache ways as temporary Cache-as-RAM!',
+    },
+    architectureProfile: {
+      readLatency: '1–40s cold POST (DDR5 training)',
+      writeLatency: 'SPI flash EEPROM update (~1–3 min)',
+      throughputCeiling: '16–32 MB UEFI SPI NOR · eSPI 66 MHz',
+      stateFootprint: 'FAT32 ESP (/EFI) + NVRAM boot vars',
+      blastRadius: 'Interrupted BIOS flash bricks board unless hardware USB BIOS Flashback exists.',
+      scaleBenchmark: 'Legacy 16-bit BIOS (1 MB) → 64-bit UEFI',
+    },
+    glossary: {
+      'UEFI (Unified Extensible Firmware Interface)': 'Modern 64-bit firmware standard replacing legacy 16-bit BIOS with GPT partitioning, drivers, and Secure Boot.',
+      'POST (Power-On Self-Test)': 'Hardware sanity check sequencing CPU → DRAM → VGA → Boot Device diagnostics (often with Q-LEDs).',
+      'PEI (Pre-EFI Initialization)': 'Early boot phase where RAM timing/voltage calibration runs inside CPU Cache-as-RAM.',
+      'ACPI Tables': 'Hardware power, thermal, and interrupt maps passed from UEFI to the OS kernel.',
+      'Secure Boot & TPM 2.0': 'Cryptographic verification chain ensuring only trusted signed bootloaders run.',
+    },
+    feynmanPrompt:
+      'Trace the 4 UEFI boot phases (SEC → PEI → DXE → BDS) and explain how Cache-as-RAM solves the chicken-and-egg memory training problem.',
     keyTakeaways: [
       'When power stabilizes (`PWR_OK`), the CPU fetches its very first instruction from the motherboard’s SPI NOR Flash chip at the reset vector.',
       'UEFI executes SEC → PEI (RAM training!) → DXE (PCIe/USB/NVMe driver init) → BDS (Boot Device Selection).',
@@ -277,18 +393,43 @@ export const hwModule3Lessons: ConceptLesson[] = [
         paragraphs: [
           'Classic IBM PC BIOS booted in cramped 16-bit Real Mode (1 MB address limit) and read a 512-byte Master Boot Record (MBR). Modern UEFI boots straight into 64-bit protected mode, reads GPT partitions (>2TB drives), mounts FAT32 EFI System Partitions (`/EFI/BOOT/BOOTX64.EFI`), verifies cryptographic Secure Boot signatures, and builds ACPI hardware tables for the OS kernel.',
         ],
+        callout: {
+          kind: 'insight',
+          title: 'Cache-as-RAM Bootstrapping',
+          body: 'Before PEI trains DDR4/DDR5 sticks, firmware runs C code directly out of CPU L2/L3 cache configured as No-Eviction SRAM—solving the boot RAM paradox!',
+        },
+      },
+      {
+        id: 'acpi-and-microcode',
+        title: 'Microcode Patches, ACPI Sleep States & Out-of-Band Recovery',
+        paragraphs: [
+          'Early in boot, UEFI uploads vendor CPU microcode patches to patch silicon errata and branch-prediction side channels before launching the OS kernel.',
+          'Firmware then hands ACPI tables to Windows/Linux describing fan curves, S3/S0ix modern standby states, and battery telemetry, while storing persistent boot entries inside motherboard NVRAM.',
+        ],
       },
     ],
-    codeBlueprint: {
-      title: 'UEFI Boot Phases & Debug LED Map',
-      language: 'text',
-      caption: 'Understanding which phase failed lets you diagnose hardware no-POST issues in seconds using motherboard Q-LEDs.',
-      code: `1. Power Rail Check  -> PSU asserts PWR_OK (500ms) -> Chipset releases CPU RESET
+    codeBlueprints: [
+      {
+        title: 'UEFI Boot Phases & Debug LED Map',
+        language: 'text',
+        caption: 'Understanding which phase failed lets you diagnose hardware no-POST issues in seconds using motherboard Q-LEDs.',
+        code: `1. Power Rail Check  -> PSU asserts PWR_OK (500ms) -> Chipset releases CPU RESET
 2. SEC (Security)    -> CPU executes SPI NOR Flash reset vector; enables Cache-as-RAM
 3. PEI (Pre-EFI)     -> [DRAM LED] Trains DDR5 timings & voltages via SPD chip
 4. DXE (Driver Exec) -> [VGA LED] Enumerates PCIe devices, GPU GOP, & NVMe namespaces
 5. BDS (Boot Select) -> [BOOT LED] Verifies Secure Boot & loads /EFI/.../grubx64.efi`,
-    },
+      },
+      {
+        title: 'Inspect UEFI Boot Variables, Secure Boot & Boot Time',
+        language: 'bash',
+        caption: 'Examine firmware boot entries, EFI System Partition, and firmware-vs-kernel boot duration.',
+        code: `# Show UEFI firmware time vs bootloader vs Linux kernel/userspace time
+systemd-analyze
+
+# List UEFI NVRAM boot entries and Secure Boot state
+efibootmgr -v && mokutil --sb-state`,
+      },
+    ],
     tradeOffs: [
       {
         approach: 'Fast Boot (Skip Full Memory Retrain)',
@@ -365,8 +506,49 @@ export const hwModule3Lessons: ConceptLesson[] = [
     estimatedMinutes: 10,
     simulatorId: 'pcie-lanes',
     tags: ['PCIe', 'SerDes', 'DMA', 'NIC', '10GbE', 'Encoding'],
+    beginnerSummary:
+      'PCIe gives high-speed cards like GPUs, NVMe drives, and fiber network adapters private two-way serial highways that stream directly into RAM via DMA without forcing the CPU to copy every byte.',
     mentalModel:
       'PCIe replaced shared parallel buses (where devices fought for turns) with dedicated point-to-point full-duplex serial lanes—each lane is a private 2-way highway scaling cleanly from x1 to x16.',
+    everydayAnalogy: {
+      title: 'Private Two-Way Toll Express Lanes + Self-Unloading Freight Trucks (DMA)',
+      story:
+        'Old parallel buses were one crowded bridge where 32 couriers had to cross strictly side-by-side in unison—any tiny lag ruined the shipment. PCIe switched to dedicated point-to-point serial tunnels with self-embedded timing, plus Direct Memory Access (DMA) so delivery trucks unload cargo straight into the warehouse without waking the CEO on every box.',
+      mapping: [
+        { realWorld: 'Dedicated 2-way TX/RX express tunnel', concept: 'Full-Duplex PCIe SerDes Lane' },
+        { realWorld: 'Widening tunnel from 1 to 4 or 16 lanes', concept: 'x1 / x4 / x16 Lane Bifurcation' },
+        { realWorld: 'Trucks unloading pallets straight into warehouse', concept: 'DMA (Direct Memory Access) Ring Buffers' },
+        { realWorld: 'Grouping 128 cargo boxes with 2 tiny routing tags', concept: '128b/130b Line Encoding' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'PCIe Gen4 runs at 16 GT/s raw transfers/sec per lane using 128b/130b encoding. Roughly how much usable unidirectional bandwidth does an x4 NVMe slot deliver?',
+      options: [
+        '~1.0 GB/s',
+        '~7.88 GB/s ((16e9 × 128/130 / 8) × 4 lanes ≈ 7.88 GB/s)!',
+        '~64 GB/s',
+      ],
+      correctIndex: 1,
+      reveal: '16 GT/s × (128/130) ÷ 8 bits/byte ≈ 1.969 GB/s per lane × 4 lanes = ~7.88 GB/s usable payload bandwidth!',
+    },
+    architectureProfile: {
+      readLatency: '~0.4–1 µs PCIe TLP round-trip',
+      writeLatency: 'Zero-copy DMA straight to RAM rings',
+      throughputCeiling: '~1.97 GB/s (Gen4) · ~3.94 GB/s (Gen5)/lane',
+      stateFootprint: '1–16 lanes per endpoint · up to 75W slot',
+      blastRadius: 'Seating an x8/x4 NIC in a Gen3 x1 slot silently bottlenecks 10GbE/25GbE line rate.',
+      scaleBenchmark: 'Gen5 x16 = ~63 GB/s unidirectional',
+    },
+    glossary: {
+      'SerDes (Serializer/Deserializer)': 'High-speed differential transmitter/receiver converting parallel bytes into multi-GHz serial bitstreams.',
+      '128b/130b Encoding': 'PCIe Gen3–Gen5 framing adding just 2 sync bits per 128 data bits (~1.5% overhead vs 20% in Gen1/2).',
+      'DMA (Direct Memory Access)': 'Hardware transfer letting PCIe devices read/write host RAM directly without CPU copy loops.',
+      'RSS / TSO Offload': 'NIC hardware splitting packet queues across CPU cores (RSS) and slicing large TCP buffers (TSO).',
+      'PAM4 Signaling': 'Four-level pulse modulation encoding 2 bits per clock symbol to reach PCIe 6.0 (64 GT/s).',
+    },
+    feynmanPrompt:
+      'Explain why serial differential lanes scaled faster than wide parallel buses, and calculate usable Gen4 x4 bandwidth.',
     keyTakeaways: [
       'Each PCIe lane uses two differential pairs (one TX, one RX) for simultaneous full-duplex send + receive.',
       'PCIe throughput roughly doubles every generation: Gen3 (1 GB/s/lane), Gen4 (2 GB/s/lane), Gen5 (4 GB/s/lane).',
@@ -450,6 +632,42 @@ export const hwModule3Lessons: ConceptLesson[] = [
           'Old 32-bit parallel PCI forced all 32 wires to share one clock—at high speeds, tiny wire length differences scrambled data. PCIe switched to independent serial lanes using 128b/130b encoding (Gen3/4/5) with embedded clocks and PAM4 modulation (Gen6).',
           'Equally vital is DMA (Direct Memory Access): a 100GbE NIC writes millions of incoming network packets directly into pre-allocated RAM ring buffers and fires batched interrupts, letting Linux/DPDK process line-rate traffic without CPU copy bottlenecks.',
         ],
+        callout: {
+          kind: 'formula',
+          title: 'Usable PCIe Gen3–Gen5 Bandwidth Formula',
+          body: 'Bandwidth (GB/s) = (GT/s × Lanes × 128 / 130) / 8   |   Gen3=8 GT/s (~0.985 GB/s/lane) · Gen4=16 GT/s (~1.97 GB/s/lane) · Gen5=32 GT/s (~3.94 GB/s/lane)',
+        },
+      },
+      {
+        id: 'nic-ring-buffers-offloads',
+        title: 'NIC DMA Ring Buffers, NAPI Polling & Hardware Offloads',
+        paragraphs: [
+          'At 10–100 Gbps (14.88–148.8M tiny packets/sec), firing one CPU hardware interrupt per packet would freeze every core in interrupt overhead. Linux NAPI switches from interrupt-driven mode to batched polling under load, draining hundreds of packets per interrupt from the NIC’s DMA RX ring.',
+          'Meanwhile, NIC offloads like Receive Side Scaling (RSS) hash each TCP flow onto separate CPU cores while TCP Segmentation Offload (TSO) hands 64 KB buffers to the NIC to slice into 1500-byte MTU frames in silicon.',
+        ],
+      },
+    ],
+    codeBlueprints: [
+      {
+        title: 'PCIe Generation Bandwidth & Encoding Calculator',
+        language: 'typescript',
+        caption: 'Compare raw GT/s signaling against true payload GB/s accounting for 128b/130b vs 8b/10b framing.',
+        code: `export function pcieBandwidthGbPerSec(gen: 3 | 4 | 5, lanes: 1 | 4 | 8 | 16): number {
+  const gts = gen === 3 ? 8 : gen === 4 ? 16 : 32;
+  const overhead = 128 / 130;
+  return +((gts * lanes * overhead) / 8).toFixed(2);
+}
+// Gen4 x4 -> 7.88 GB/s · Gen5 x16 -> 63.02 GB/s`,
+      },
+      {
+        title: 'Inspect NIC Link Speed, Ring Buffers & Hardware Offloads',
+        language: 'bash',
+        caption: 'Verify negotiated Ethernet/SFP link speed, RX/TX DMA ring depths, and RSS/TSO offloads on Linux.',
+        code: `# Check NIC negotiated speed, duplex, and transceiver type
+ethtool eth0
+
+# Inspect hardware offload flags (TSO, GSO, GRO) and DMA ring queue lengths
+ethtool -k eth0 | grep -E "tcp-segmentation|generic-receive" && ethtool -g eth0`,
       },
     ],
     tradeOffs: [

@@ -1,6 +1,6 @@
 # KnowledgeBytes
 
-An interactive, visual-first engineering knowledge database starting with a complete **5-Module, 18-Concept System Design Course** featuring live interactive simulators, guided experiments, trade-off matrices, and concept quizzes.
+An interactive, visual-first engineering knowledge database spanning a complete **7-Course, 39-Module, 127-Lab Curriculum** across DSA, System Design, Computer Hardware 3D, High Performance Computing, Operating Systems, Distributed AI &amp; Inference Systems, and Database Internals—featuring live interactive simulators, guided experiments, trade-off matrices, production case studies, and concept quizzes.
 
 ## Local Development
 

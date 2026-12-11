@@ -46,6 +46,12 @@ export const dsaModule5Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why a Segment Tree query visits at most ~4 log₂(n) nodes instead of scanning the whole tree.',
+    glossary: {
+      'Segment Tree': 'Binary interval tree storing range aggregates (sum, min, max) over `[0..n-1]` for O(log n) queries & updates.',
+      'Lazy Propagation': 'Deferring interval updates on internal ancestor nodes (`lazy[node]`) and pushing downward only when visited later.',
+      'Query Identity Value': 'Neutral element returned for out-of-bounds subtrees (`0` for sum, `+∞` for min, `-∞` for max).',
+      '4N Array Sizing': 'Worst-case array allocation covering 1-indexed binary tree slots even when N is not a power of 2.',
+    },
     keyTakeaways: [
       'A node completely outside [ql..qr] returns identity (0 for sum, ∞ for min); completely inside returns cached `tree[node]` immediately.',
       'Lazy Propagation defers range-add updates (`add +5 to [L..R]`) on parent nodes until a child is actually visited—keeping range updates O(log n).',
@@ -77,6 +83,18 @@ export const dsaModule5Lessons: ConceptLesson[] = [
         title: 'Lazy Propagation for Range Updates',
         paragraphs: [
           'If you need to add +10 to every element in [0..999,999], updating leaves takes O(n). Instead, store `lazy[node] += 10` on the few O(log n) covering nodes and push `lazy` down to children only when future queries walk below!',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Lazy Pushdown Rule Before Touching Children',
+          body: 'tree[2*node] += lazy[node] * len(left);  tree[2*node+1] += lazy[node] * len(right);  lazy[2*node] += lazy[node];  lazy[node] = 0',
+        },
+      },
+      {
+        id: 'iterative-bottom-up-segtree',
+        title: 'Pro Tip: Iterative Bottom-Up Segment Tree (2N Space)',
+        paragraphs: [
+          'For point updates + range associative queries without lazy updates, an iterative bottom-up segment tree places leaves cleanly at `[n..2n-1]` inside just `2*n` slots—running 2×–4× faster with zero recursion!',
         ],
       },
     ],
@@ -201,6 +219,12 @@ export const dsaModule5Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Why does a Fenwick Tree use 1-based indexing instead of 0-based indexing?',
+    glossary: {
+      'Fenwick Tree (BIT)': 'Compact 1N array storing power-of-two partial prefix aggregates indexed via lowest-set-bit jumps.',
+      'Lowest Set Bit (`i & -i`)': 'Two’s complement bit trick extracting the size of the interval managed by `bit[i]`.',
+      'Sparse Table': 'Static `O(n log n)` precomputed 2^k table answering idempotent Range Min/Max/GCD queries in strictly O(1).',
+      'Idempotence': 'Operation property (`min(x, x) = x`) allowing overlapping intervals to combine without changing the result.',
+    },
     keyTakeaways: [
       '0 & -0 = 0 would loop forever! Always 1-index Fenwick Trees (`1..N`).',
       'Query `prefix(idx)`: `while (idx > 0) { sum += bit[idx]; idx -= idx & -idx; }`.',
@@ -232,6 +256,18 @@ export const dsaModule5Lessons: ConceptLesson[] = [
         title: 'When Data Is Static: O(1) Sparse Table RMQ',
         paragraphs: [
           'If the array never changes and you need thousands of Range Minimum Queries, a Sparse Table caches `min` over every power-of-two length `[i .. i + 2^k - 1]`. Any query `[L..R]` is answered in O(1) by overlapping two power-of-two blocks: `min(st[L][k], st[R - 2^k + 1][k])`!',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'BIT Traversal Steps & Sparse Table K',
+          body: 'BIT Add: idx += idx & -idx   |   BIT Prefix: idx -= idx & -idx   |   Sparse Table: k = ⌊log₂(R − L + 1)⌋',
+        },
+      },
+      {
+        id: 'bit-inversions-coord-compress',
+        title: 'Counting Array Inversions With BIT + Coordinate Compression',
+        paragraphs: [
+          'Pair a Fenwick Tree with **Coordinate Compression** (`rank(val)` in `1..n`) to count inversions (`i < j` with `a[i] > a[j]`) or maintain live running order statistics (`binary lifting` on BIT sums in `O(log n)`!).',
         ],
       },
     ],
@@ -355,6 +391,12 @@ export const dsaModule5Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Why do database engines like RocksDB and Cassandra check a Bloom Filter before reading an SSTable file from disk?',
+    glossary: {
+      'Bloom Filter': 'Bit-array structure using `k` independent hashes guaranteeing ZERO false negatives while allowing tunable small false positives.',
+      'Double Hashing (Kirsch–Mitzenmacher)': 'Generating `k` effective probe positions from just two independent hashes (`h1 + i * h2 mod m`) without degrading false-positive rates.',
+      'Counting Bloom Filter': 'Replaces each 1-bit slot with a small counter so deletions decrement safely without breaking colliding items.',
+      'Skip List': 'Sorted linked list augmented with randomized geometric express-lane forward pointers giving O(log n) search and range scans.',
+    },
     keyTakeaways: [
       'Bloom Filter answers: "Definitely NO" (100% certain) or "Probably YES" (verify on disk).',
       'Cannot delete from a standard Bloom Filter—clearing a 1 to 0 could break another item sharing that bit (use Counting Bloom Filter instead).',
@@ -387,6 +429,18 @@ export const dsaModule5Lessons: ConceptLesson[] = [
         paragraphs: [
           'Skip Lists achieve O(log n) expected search, insert, and range scans simply by flipping a coin (`50%`) to decide how many express-lane levels a node gets—making range queries (`ZRANGE`) trivial and avoiding complex tree rebalancing.',
         ],
+        callout: {
+          kind: 'formula',
+          title: 'Optimal Bloom Filter Bit Budget & Hash Count',
+          body: 'Bits per item m/n ≈ 1.44 · log₂(1 / p)   (~9.6 bits/item for 1% false-positive rate with k ≈ 7 hashes)',
+        },
+      },
+      {
+        id: 'hyperloglog-cuckoo',
+        title: 'Beyond Membership: Cuckoo Filters & HyperLogLog',
+        paragraphs: [
+          'Need deletions AND tiny false positives? **Cuckoo Filters** store compact fingerprints in 4-slot buckets supporting clean delete and high load factors (~95%). Need **distinct visitor count** (`COUNT(DISTINCT user_id)`) over 1 billion events in `1.5 KB`? **HyperLogLog** tracks leading zero runs of hashed IDs to estimate cardinality within `~2%`!',
+        ],
       },
     ],
     codeBlueprints: [
@@ -399,14 +453,14 @@ export const dsaModule5Lessons: ConceptLesson[] = [
       {
         title: 'Minimal Bloom Filter',
         language: 'Python',
-        caption: 'Uses a compact bitmask integer or bytearray.',
-        code: `class BloomFilter:\n    def __init__(self, m: int = 1024):\n        self.m = m\n        self.bits = [False] * m\n    def _hashes(self, s: str):\n        return [hash(s + '1') % self.m, hash(s + '2') % self.m]\n    def add(self, s: str):\n        for p in self._hashes(s): self.bits[p] = True\n    def might_contain(self, s: str) -> bool:\n        return all(self.bits[p] for p in self._hashes(s))`,
+        caption: 'Kirsch-Mitzenmacher double hashing combines two independent hashes cleanly.',
+        code: `import hashlib, zlib\n\nclass BloomFilter:\n    def __init__(self, m: int = 1024, k: int = 3):\n        self.m, self.k = m, k\n        self.bits = bytearray(m)\n    def _probes(self, s: str):\n        b = s.encode()\n        h1 = zlib.crc32(b)\n        h2 = int.from_bytes(hashlib.blake2s(b, digest_size=4).digest(), 'little') | 1\n        return [(h1 + i * h2) % self.m for i in range(self.k)]\n    def add(self, s: str):\n        for p in self._probes(s): self.bits[p] = 1\n    def might_contain(self, s: str) -> bool:\n        return all(self.bits[p] for p in self._probes(s))`,
       },
       {
         title: 'Minimal Bloom Filter',
         language: 'TypeScript',
-        caption: 'Backed by Uint8Array bitset.',
-        code: `export class BloomFilter {\n  bits: Uint8Array;\n  constructor(public m = 1024) { this.bits = new Uint8Array(m); }\n  private pos(s: string, seed: number) {\n    let h = seed;\n    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % this.m;\n    return Math.abs(h);\n  }\n  add(s: string) { this.bits[this.pos(s, 7)] = 1; this.bits[this.pos(s, 31)] = 1; }\n  mightContain(s: string) { return this.bits[this.pos(s, 7)] === 1 && this.bits[this.pos(s, 31)] === 1; }\n}`,
+        caption: 'Independent FNV-1a + djb2 double hashing with odd step guarantees full ring coverage.',
+        code: `function fnv1a(s: string): number {\n  let h = 0x811c9dc5;\n  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);\n  return h >>> 0;\n}\nfunction djb2(s: string): number {\n  let h = 5381;\n  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;\n  return h | 1; // force odd so h2 is coprime to power-of-two m\n}\nexport class BloomFilter {\n  bits: Uint8Array;\n  constructor(public m = 1024, public k = 3) { this.bits = new Uint8Array(m); }\n  private probes(s: string): number[] {\n    const h1 = fnv1a(s), h2 = djb2(s);\n    return Array.from({ length: this.k }, (_, i) => (h1 + i * h2) % this.m);\n  }\n  add(s: string) { for (const p of this.probes(s)) this.bits[p] = 1; }\n  mightContain(s: string) { return this.probes(s).every((p) => this.bits[p] === 1); }\n}`,
       },
     ],
     tradeOffs: [

@@ -47,6 +47,12 @@ export const dsaModule3Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain the difference between Separate Chaining and Linear Probing when two keys land in the same bucket.',
+    glossary: {
+      'Load Factor (α)': 'Ratio `items / buckets`; rehashing around `α ≈ 0.75` preserves O(1) expected probe length.',
+      'Separate Chaining': 'Storing a linked list or short array per bucket to resolve hash collisions.',
+      'Open Addressing': 'Placing colliding entries directly into other array slots via Linear Probing, Robin Hood, or SwissTable.',
+      'HashDoS Resistance': 'Randomizing hash seeds (SipHash/AES) per process so attackers cannot craft deliberate Bucket #0 collisions.',
+    },
     keyTakeaways: [
       'A good hash function is deterministic and spreads similar keys uniformly across buckets.',
       'Load Factor α = items / buckets. Resizing & rehashing at α ≈ 0.75 preserves O(1) average lookup.',
@@ -78,6 +84,19 @@ export const dsaModule3Lessons: ConceptLesson[] = [
         title: 'Why Production Languages Randomize Hash Seeds',
         paragraphs: [
           'If an attacker knows your exact hash function, they can send 10,000 carefully crafted keys that all collide into Bucket #0, degrading your server from O(1) to O(n²). Languages like Python, Rust, and Go use randomized SipHash/AES seeds per process to stop HashDoS attacks.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Tombstones in Open Addressing Deletes',
+          body: 'Deleting an item in Linear Probing cannot simply clear the slot to `EMPTY`, or probes searching past it would stop early! Mark deleted slots with a `TOMBSTONE` marker until rehash.',
+        },
+      },
+      {
+        id: 'rolling-and-immutable-keys',
+        title: 'Key Immutability & Custom Composite Hash Keys',
+        paragraphs: [
+          'In Java (`hashCode` + `equals`) and Python (`__hash__` + `__eq__`), two equal keys MUST produce identical hashes, and a key inserted into a map must NEVER mutate fields participating in its hash.',
+          'For grouping anagrams or coordinates without string concatenation allocations, canonical tuple keys or fixed frequency-tuple keys preserve O(1) expected lookup.',
         ],
       },
     ],
@@ -203,6 +222,12 @@ export const dsaModule3Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why Binary Search works on "What is the minimum truck capacity to ship packages in D days?" even without a sorted array.',
+    glossary: {
+      'Binary Search': 'Halving a sorted or monotonic search interval repeatedly in O(log n) steps.',
+      'Loop Invariant': 'Truth condition (e.g., target if present lies inside `[low, high]`) preserved across every iteration to prevent infinite loops.',
+      'Lower Bound': 'First index `i` where `arr[i] >= target` (leftmost match or insertion point).',
+      'Binary Search on Answer': 'Applying binary search over candidate answers `[minPossible..maxPossible]` when feasibility `isOk(x)` flips monotonically from false to true.',
+    },
     keyTakeaways: [
       'Avoid integer overflow with `mid = low + Math.floor((high - low) / 2)`.',
       'Always define loop invariant clearly (`low <= high` for exact match vs `low < high` for boundary/lower_bound).',
@@ -234,6 +259,19 @@ export const dsaModule3Lessons: ConceptLesson[] = [
         title: 'Finding First True / Lower Bound',
         paragraphs: [
           'In interviews and production code, you often want the FIRST index ≥ target (even with duplicates). When `arr[mid] >= target`, record `ans = mid` and keep searching left (`high = mid - 1`) to see if an earlier match exists.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Beware the `low < high` + `low = mid` Infinite Loop!',
+          body: 'When bisecting for the LAST true position with 2 elements (`low = 4, high = 5`), `Math.floor((4 + 5) / 2) = 4`! Setting `low = mid` repeats `(4, 5)` forever—use upper midpoint `mid = low + ((high - low + 1) >> 1)` or save `ans = mid; low = mid + 1`.',
+        },
+      },
+      {
+        id: 'search-on-answer-pattern',
+        title: 'Template for Binary Search on Answer Space',
+        paragraphs: [
+          'Classic examples—Koko Eating Bananas, Ship Packages Within D Days, Split Array Largest Sum—share one fingerprint: "find the minimum X such that a greedy linear check `feasible(X)` returns `true`".',
+          'Set `[lo, hi]` cleanly (`minSpeed..maxElement` or `maxWeight..totalSum`), check `feasible(mid)` in `O(n)`, and narrow in `O(log Range)` for `O(n log Range)` total time!',
         ],
       },
     ],
@@ -358,6 +396,12 @@ export const dsaModule3Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Compare Merge Sort and Quick Sort in 2 sentences: when would you pick each one?',
+    glossary: {
+      'Stable Sort': 'Sorting algorithm preserving original relative order among keys with equal sort values.',
+      'Divide & Conquer': 'Splitting an array recursively (`Merge Sort` / `Quick Sort`) to beat quadratic pairwise comparisons in O(n log n).',
+      'Lomuto / Hoare Partition': 'In-place Quick Sort routine grouping elements `< pivot` left and `> pivot` right in O(n).',
+      'TimSort / IntroSort': 'Production hybrid sorts pairing Quick/Merge Sort with Insertion Sort on tiny runs (and Heap Sort guard in IntroSort).',
+    },
     keyTakeaways: [
       'Insertion Sort is O(n) on nearly sorted data and fastest for tiny arrays (N < 32)—used inside TimSort!',
       'Merge Sort guarantees O(n log n) worst case and is Stable (preserves equal-key order), using O(n) extra RAM.',
@@ -390,6 +434,19 @@ export const dsaModule3Lessons: ConceptLesson[] = [
         paragraphs: [
           'A sort is Stable if two equal items (say two emails with the same timestamp) keep their original relative order. Merge Sort and Insertion Sort are stable; standard Quick Sort and Heap Sort are not.',
           'Python and Java use TimSort (Merge + Insertion Sort), while C++ std::sort uses IntroSort (Quick Sort + Heap Sort fallback + Insertion Sort).',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Comparison Sort Lower Bound',
+          body: 'Ω(n log₂ n) comparisons worst case — because log₂(n!) ≈ n log₂(n) − 1.44n binary decisions are needed to identify 1 permutation out of n!',
+        },
+      },
+      {
+        id: 'quickselect-kth',
+        title: 'QuickSelect: Finding K-th Largest in O(n) Average Time',
+        paragraphs: [
+          'You do not need to sort all N elements to find the Median or Top-K cutoff! **QuickSelect** runs Quick Sort’s partition step and recurses ONLY into the half containing index `K` (`T(n) = T(n/2) + n = O(n)` expected time!).',
+          'Just like Quick Sort, pick a randomized pivot so sorted inputs never degrade QuickSelect into `O(n²)`.',
         ],
       },
     ],
@@ -512,6 +569,12 @@ export const dsaModule3Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'How does Radix Sort handle huge numbers like 9,842,103 without needing 9 million buckets?',
+    glossary: {
+      'Counting Sort': 'Non-comparison O(n + k) stable sort tallying frequencies directly across bounded key range `0..k`.',
+      'Radix Sort (LSD)': 'Sorting multi-digit integers or fixed-length strings pass-by-pass from least-significant digit upward using a stable sub-sort.',
+      'Bucket Sort': 'Scattering uniformly distributed values into range bins, sorting small bins individually, and concatenating.',
+      'Base / Radix (b)': 'Number of buckets per Radix pass (e.g., 256 buckets for 1 byte/pass on 32-bit or 64-bit ints).',
+    },
     keyTakeaways: [
       'Counting Sort makes ZERO comparisons and runs in O(n + k) when range k is small.',
       'Radix Sort runs stable Counting Sort from least-significant digit to most-significant digit.',
@@ -543,6 +606,18 @@ export const dsaModule3Lessons: ConceptLesson[] = [
         title: 'Why Radix Sort Needs a Stable Sub-Sort',
         paragraphs: [
           'When Radix Sort moves from the 1s digit to the 10s digit, numbers with the same 10s digit (like 21 and 29) MUST preserve their earlier 1s-digit ordering. Stability in Counting Sort guarantees correctness!',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Sorting Signed & Negative Numbers With Radix Sort',
+          body: 'To sort signed 32-bit integers via byte-level Radix Sort, flip the sign bit (`x ^ 0x80000000`) so negative numbers sort cleanly before positives, then flip back after the final pass!',
+        },
+      },
+      {
+        id: 'prefix-count-stability',
+        title: 'Making Counting Sort Stable for Real Objects',
+        paragraphs: [
+          'When sorting key-value objects rather than bare integers, turn `counts[]` into cumulative prefix end-indices (`counts[v] += counts[v-1]`), then walk the original array **backward from `n - 1` down to `0`** placing each record at `--counts[key]`—preserving exact input order for equal keys!',
         ],
       },
     ],

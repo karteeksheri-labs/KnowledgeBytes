@@ -39,6 +39,16 @@ export function searchAllTracks(query: string, tracks: Track[]): SearchResultIte
       ) {
         score += 5;
       }
+      if (
+        lesson.visualTechniques?.some(
+          (vt) =>
+            vt.name.toLowerCase().includes(q) ||
+            vt.bottleneck.toLowerCase().includes(q) ||
+            vt.visualExplanation.toLowerCase().includes(q)
+        )
+      ) {
+        score += 5;
+      }
       if (moduleTitle.toLowerCase().includes(q)) score += 3;
       if (track.shortTitle.toLowerCase().includes(q) || track.title.toLowerCase().includes(q)) score += 3;
       if (

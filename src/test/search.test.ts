@@ -9,15 +9,16 @@ describe('searchLessons & searchAllTracks', () => {
     expect(results).toHaveLength(32);
   });
 
-  it('returns all 119 lessons across tracks when query is empty and finds cross-track concepts', () => {
-    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(119);
+  it('returns all 127 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(127);
 
     expect(searchAllTracks('Write skew', ALL_TRACKS)[0].lesson.slug).toBe('db-isolation');
     expect(searchAllTracks('Buffer frame', ALL_TRACKS)[0].lesson.slug).toBe('db-buffers');
     expect(searchAllTracks('Page split', ALL_TRACKS).some(hit => hit.lesson.slug === 'db-btree')).toBe(true);
     expect(searchAllTracks('Page LSN', ALL_TRACKS)[0].lesson.slug).toBe('db-recovery');
-    expect(searchAllTracks('NUMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-locality');
-    expect(searchAllTracks('High Performance Computing', ALL_TRACKS)).toHaveLength(12);
+    expect(searchAllTracks('NUMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-numa');
+    expect(searchAllTracks('NUMA', ALL_TRACKS).some(hit => hit.lesson.slug === 'hpc-locality')).toBe(true);
+    expect(searchAllTracks('High Performance Computing', ALL_TRACKS)).toHaveLength(20);
 
     expect(searchAllTracks('PagedAttention', ALL_TRACKS)[0].lesson.slug).toBe('ai-pages');
     expect(searchAllTracks('Round robin', ALL_TRACKS).some(hit => hit.lesson.slug === 'os-schedule')).toBe(true);
@@ -45,5 +46,8 @@ describe('searchLessons & searchAllTracks', () => {
     expect(searchAllTracks('HNSW', ALL_TRACKS)[0].lesson.slug).toBe(
       'full-text-search-vector-indexes'
     );
+    expect(searchAllTracks('GPUDirect RDMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-comm');
+    expect(searchAllTracks('AoSoA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-layout');
+    expect(searchAllTracks('Bank Conflict', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-gpu-mem');
   });
 });

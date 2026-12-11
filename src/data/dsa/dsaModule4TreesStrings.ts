@@ -43,6 +43,12 @@ export const dsaModule4Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Give one real use case each for Preorder, Inorder, Postorder, and Level-Order traversal.',
+    glossary: {
+      'Preorder DFS': 'Visits Root → Left → Right; ideal for serializing or cloning tree structure top-down.',
+      'Inorder DFS': 'Visits Left → Root → Right; extracts sorted ascending keys from any Binary Search Tree.',
+      'Postorder DFS': 'Visits Left → Right → Root; computes subtree heights/sizes bottom-up or frees child nodes safely.',
+      'Level-Order BFS': 'Explores tree depth-by-depth using a FIFO queue, finding minimum leaf depth immediately.',
+    },
     keyTakeaways: [
       'Preorder: clone/serialize a tree. Inorder: extract sorted keys from a BST. Postorder: compute subtree sizes/heights bottom-up.',
       'Level-Order BFS uses a FIFO queue; DFS uses the call stack (or an explicit stack).',
@@ -74,6 +80,19 @@ export const dsaModule4Lessons: ConceptLesson[] = [
         title: 'How to Write Any Recursive Tree Function Effortlessly',
         paragraphs: [
           '1) Base case: if (!node) return default (0 for height, true for valid). 2) Trust the recursion to solve `left` and `right` subtrees. 3) Combine `left`, `right`, and `node.val`.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Two Numbers Uniquely Reconstruct a Binary Tree',
+          body: 'An Inorder traversal + either Preorder or Postorder uniquely rebuilds any binary tree with distinct node values: Preorder’s first element (or Postorder’s last) identifies the Root, and Inorder splits left vs. right subtrees!',
+        },
+      },
+      {
+        id: 'morris-and-diameter',
+        title: 'Tree Diameter & O(1)-Space Iterative DFS',
+        paragraphs: [
+          'Computing **Tree Diameter** (longest path between any two nodes) uses Postorder: at every node, candidate path is `leftHeight + rightHeight`, while returning `1 + max(leftHeight, rightHeight)` up to the parent—running in single-pass `O(n)` instead of naive `O(n²)`!',
+          'When recursion depth on a skewed 100,000-node tree risks stack overflow, simulate Preorder/Inorder using an explicit heap stack (`O(H)`) or **Morris Traversal** (`O(1)` extra space via temporary right-leaf threads).',
         ],
       },
     ],
@@ -133,10 +152,10 @@ export const dsaModule4Lessons: ConceptLesson[] = [
       },
       {
         id: 'q2',
-        prompt: 'In a complete binary tree of 1,023 nodes, what is the height?',
+        prompt: 'In a complete binary tree of 1,023 nodes, how many levels deep is the tree (node-height, where root = level 1)?',
         options: ['512', '10', '100', '32'],
         correctIndex: 1,
-        explanation: '2¹⁰ - 1 = 1,023, so height is 10 levels.',
+        explanation: '2¹⁰ - 1 = 1,023 nodes across 10 levels (equivalent to edge-height 9 from root to leaf).',
       },
       {
         id: 'q3',
@@ -192,6 +211,12 @@ export const dsaModule4Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Why does an AVL rotation fix tree height without breaking the sorted BST order?',
+    glossary: {
+      'BST Invariant': 'Property guaranteeing all keys in left subtree `< node.val <` all keys in right subtree.',
+      'Balance Factor (BF)': '`height(left) - height(right)`; AVL trees enforce `BF ∈ {-1, 0, +1}` on every node.',
+      'Tree Rotation': 'O(1) local pointer rearrangement (`LL`, `RR`, `LR`, `RL`) reducing subtree height while keeping Inorder sorted order identical.',
+      'Red-Black Tree': 'Color-balanced BST bounding longest path ≤ 2× shortest path with at most 2 rotations per insert.',
+    },
     keyTakeaways: [
       'Balance Factor = height(left) - height(right). AVL requires BF ∈ {-1, 0, +1} at every node.',
       '4 rotation cases: LL (Right rotate), RR (Left rotate), LR (Left then Right), RL (Right then Left).',
@@ -223,6 +248,19 @@ export const dsaModule4Lessons: ConceptLesson[] = [
         title: 'Classic Bug: Validating a BST Locally vs. Globally',
         paragraphs: [
           'Checking only `node.left.val < node.val < node.right.val` is WRONG! A node deep inside the left subtree could still exceed the root. Always pass `(minBound, maxBound)` ranges down the recursion.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Two-Node BST Deletion Rule',
+          body: 'To delete a BST node with TWO children, replace its value with its **Inorder Successor** (leftmost leaf in its right subtree), then recursively delete that successor node (which has at most 1 child!).',
+        },
+      },
+      {
+        id: 'avl-height-guarantee',
+        title: 'How Rotations Guarantee O(log n) Height',
+        paragraphs: [
+          'Because every AVL subtree obeys `|height(left) - height(right)| ≤ 1`, the minimum number of nodes in an AVL tree of height `h` follows Fibonacci numbers—proving `h ≤ 1.44 log₂(n + 2)`.',
+          'For **LR** or **RL** zig-zag imbalances, one single rotation swaps the middle grandchild incorrectly, so double-rotations first straighten the inner bend before rotating the top parent.',
         ],
       },
     ],
@@ -346,6 +384,12 @@ export const dsaModule4Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Why does a Binary Heap NOT need Node objects with `left` and `right` pointers?',
+    glossary: {
+      'Binary Heap': 'Complete binary tree packed densely in a flat array keeping min (or max) at index 0.',
+      'Sift Up / Sift Down': 'O(log n) swap loops restoring heap order along one root-to-leaf path after insert or extract.',
+      'Floyd’s Heapify': 'Bottom-up `O(n)` algorithm turning any unordered array into a valid heap by sifting down from `n/2 - 1` to `0`.',
+      'K-Way Merge': 'Merging K sorted lists/SSTables in `O(N log K)` using a Min-Heap holding one head element per list.',
+    },
     keyTakeaways: [
       'Array index math: `left = 2i + 1`, `right = 2i + 2`, `parent = Math.floor((i - 1) / 2)`.',
       'Top-K largest uses a Min-Heap of size K; Top-K smallest uses a Max-Heap of size K.',
@@ -377,6 +421,19 @@ export const dsaModule4Lessons: ConceptLesson[] = [
         title: 'Surprise Fact: Building a Heap Is O(n), Not O(n log n)',
         paragraphs: [
           'Running bottom-up `siftDown` from index `n/2 - 1` down to `0` builds a heap in linear O(n) time because half the nodes are leaves (0 swaps) and only 1 node is the root!',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Flat 0-Indexed Heap Arithmetic & Heapify Series',
+          body: 'left = 2i + 1  ·  right = 2i + 2  ·  parent = ⌊(i − 1)/2⌋   |   Σ (nodes at height h × h) ≤ 2N → O(n) Heapify',
+        },
+      },
+      {
+        id: 'lazy-deletion-and-indexed-heaps',
+        title: 'Lazy Deletion & Task Scheduler Cooldowns',
+        paragraphs: [
+          'Standard heaps lack O(log n) arbitrary-element removal unless you track node positions in a secondary HashMap (`Indexed Priority Queue`). In practice, push updated entries and **skip stale popped entries** using a lookup map/visited set (`Dijkstra` style) or maintain an explicit `invalidCount`!',
+          'Heaps also excel at **Task Scheduling with Cooldowns** and **K-Way Sorted Merge** (external merge sort of multi-GB log files).',
         ],
       },
     ],
@@ -501,6 +558,12 @@ export const dsaModule4Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'When does a Trie beat a Hash Table for string lookups?',
+    glossary: {
+      'Trie (Prefix Tree)': 'Tree indexing strings one character/edge per level so all strings sharing a prefix share ancestor nodes.',
+      'End-of-Word Flag': 'Boolean marker distinguishing a complete inserted word (`"app"`) from a pure intermediate prefix (`"ap"`).',
+      'Radix Tree (Patricia Trie)': 'Space-compressed Trie collapsing single-child edge chains into substring edges.',
+      'Bitwise XOR Trie': 'Binary 32-bit Trie finding maximum `a ^ b` pair across an integer array in O(32 · N) time.',
+    },
     keyTakeaways: [
       'Insert, exact search, and startsWith(prefix) all run in O(L) where L is word length.',
       'Hash Tables cannot answer `startsWith("ap")` without scanning all keys; Tries do it natively.',
@@ -532,6 +595,18 @@ export const dsaModule4Lessons: ConceptLesson[] = [
         title: 'Optimizing Trie Memory in Production',
         paragraphs: [
           'Allocating a 26-slot array at every node wastes memory on sparse trees. Production tries use hash maps for children or Compress chains into Radix/Patricia Tries (used in Go/Express URL routers and IP longest-prefix matching).',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Hidden Superpower: Maximum XOR Pair With a Binary Trie',
+          body: 'Insert integers bit-by-bit (MSB bit 30 down to 0) into a 2-child Binary Trie: to maximize `x ^ y`, greedily walk the OPPOSITE bit (`1 - bit`) whenever available in strict O(32) steps!',
+        },
+      },
+      {
+        id: 'wildcard-and-word-search-ii',
+        title: 'Wildcard `.` DFS & Word Search II Pruning',
+        paragraphs: [
+          'Tries shine on regex-lite wildcards (`search("b.d")`: recurse across all children on `.`), and on 2D **Word Search II** grids—pruning dead grid DFS branches the moment `prefix` vanishes from the Trie and trimming matched leaf words to keep runtime linear in valid answers!',
         ],
       },
     ],
@@ -660,6 +735,12 @@ export const dsaModule4Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'What number does `lps[k]` store, and why does it prevent `i` from moving backward in KMP?',
+    glossary: {
+      'LPS Table (Failure Function)': 'Array storing longest proper prefix of `pat[0..k]` that is also a suffix of `pat[0..k]`.',
+      'KMP (Knuth-Morris-Pratt)': 'Exact substring matcher guaranteeing O(n + m) worst-case time because text pointer `i` never decrements.',
+      'Rolling Hash': 'Polynomial modular hash updated in O(1) per character window slide (`(h - old * B^(m-1)) * B + new`).',
+      'Las Vegas Verification': 'Confirming exact character-by-character match whenever Rabin-Karp rolling hashes agree to avoid hash collision errors.',
+    },
     keyTakeaways: [
       'LPS[k] = length of longest proper prefix of `pattern[0..k]` that equals a suffix of `pattern[0..k]`.',
       'KMP guarantees O(n + m) worst-case time—vital against adversarial inputs.',
@@ -692,26 +773,38 @@ export const dsaModule4Lessons: ConceptLesson[] = [
         paragraphs: [
           'Treat a 3-letter window `"235"` as `2×10² + 3×10 + 5`. To slide right by 1 character to `"357"`, subtract `2×10²`, multiply by 10, and add `7`. That updates the hash in O(1)! Only verify characters when hashes match.',
         ],
+        callout: {
+          kind: 'formula',
+          title: 'Rolling Hash & KMP String Periodicity Trick',
+          body: 'Rabin-Karp Slide = ((h − c_out · B^(m−1)) · B + c_in) mod P   |   Repeating pattern check: m % (m − lps[m − 1]) === 0!',
+        },
+      },
+      {
+        id: 'aho-corasick-multi-pattern',
+        title: 'From One Pattern (KMP) to 10,000 Patterns (Aho–Corasick)',
+        paragraphs: [
+          'KMP builds failure links along one pattern string. **Aho–Corasick** marries a **Trie** of thousands of banned words/virus signatures with KMP failure links across nodes—scanning an entire gigabyte document in ONE O(n + totalMatches) linear pass!',
+        ],
       },
     ],
     codeBlueprints: [
       {
         title: 'KMP LPS Construction & Search',
         language: 'Pseudocode',
-        caption: 'Both buildLPS and search run in O(n + m).',
-        code: `lps = buildLPS(pat)\ni = 0, j = 0\nwhile i < len(text):\n  if text[i] == pat[j]: i++, j++\n  if j == len(pat): found(i - j); j = lps[j - 1]\n  else if j > 0: j = lps[j - 1]\n  else: i++`,
+        caption: 'Both buildLPS and kmpSearch run in O(n + m) without ever decrementing i.',
+        code: `lps = buildLPS(pat)\ni = 0, j = 0\nwhile i < len(text):\n  if text[i] == pat[j]:\n    i++, j++\n    if j == len(pat):\n      found(i - j)\n      j = lps[j - 1]\n  else if j > 0:\n    j = lps[j - 1]\n  else:\n    i++`,
       },
       {
         title: 'KMP LPS Construction & Search',
         language: 'Python',
-        caption: 'Linear worst-case substring search.',
-        code: `def build_lps(pat: str) -> list[int]:\n    lps, length, i = [0] * len(pat), 0, 1\n    while i < len(pat):\n        if pat[i] == pat[length]:\n            length += 1; lps[i] = length; i += 1\n        elif length != 0:\n            length = lps[length - 1]\n        else:\n            i += 1\n    return lps`,
+        caption: 'Linear O(n + m) worst-case substring search returning all match indices.',
+        code: `def build_lps(pat: str) -> list[int]:\n    lps, length, i = [0] * len(pat), 0, 1\n    while i < len(pat):\n        if pat[i] == pat[length]:\n            length += 1; lps[i] = length; i += 1\n        elif length != 0:\n            length = lps[length - 1]\n        else:\n            i += 1\n    return lps\n\ndef kmp_search(text: str, pat: str) -> list[int]:\n    if not pat: return []\n    lps, matches, i, j = build_lps(pat), [], 0, 0\n    while i < len(text):\n        if text[i] == pat[j]:\n            i += 1; j += 1\n            if j == len(pat):\n                matches.append(i - j)\n                j = lps[j - 1]\n        elif j > 0:\n            j = lps[j - 1]\n        else:\n            i += 1\n    return matches`,
       },
       {
         title: 'KMP LPS Construction & Search',
         language: 'TypeScript',
-        caption: 'LPS builder for KMP.',
-        code: `export function buildLps(pat: string): number[] {\n  const lps = new Array<number>(pat.length).fill(0);\n  for (let i = 1, len = 0; i < pat.length; ) {\n    if (pat[i] === pat[len]) lps[i++] = ++len;\n    else if (len > 0) len = lps[len - 1];\n    else i++;\n  }\n  return lps;\n}`,
+        caption: 'Complete O(n + m) KMP search returning all start positions.',
+        code: `export function buildLps(pat: string): number[] {\n  const lps = new Array<number>(pat.length).fill(0);\n  for (let i = 1, len = 0; i < pat.length; ) {\n    if (pat[i] === pat[len]) lps[i++] = ++len;\n    else if (len > 0) len = lps[len - 1];\n    else i++;\n  }\n  return lps;\n}\n\nexport function kmpSearch(text: string, pat: string): number[] {\n  if (pat.length === 0) return [];\n  const lps = buildLps(pat), matches: number[] = [];\n  for (let i = 0, j = 0; i < text.length; ) {\n    if (text[i] === pat[j]) {\n      i++; j++;\n      if (j === pat.length) { matches.push(i - j); j = lps[j - 1]; }\n    } else if (j > 0) j = lps[j - 1];\n    else i++;\n  }\n  return matches;\n}`,
       },
     ],
     tradeOffs: [

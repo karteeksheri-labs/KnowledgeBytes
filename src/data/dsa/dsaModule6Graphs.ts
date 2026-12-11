@@ -40,6 +40,12 @@ export const dsaModule6Lessons: ConceptLesson[] = [
       space: 'O(V + E) Adj List',
       scaleExample: 'Adjacency List beats Matrix (O(V²)) on sparse real-world graphs',
     },
+    glossary: {
+      'BFS (Breadth-First Search)': 'Level-by-level graph traversal using a FIFO queue; guarantees shortest path in unweighted graphs.',
+      'DFS (Depth-First Search)': 'Branch-first graph traversal using recursion or an explicit stack; ideal for cycles, connected components, and topological order.',
+      'Adjacency List': 'Graph representation storing an array of outgoing neighbors per vertex in O(V + E) memory.',
+      'Visited Set': 'O(1) lookup set marking explored vertices so cyclic graphs never trigger infinite loops.',
+    },
     feynmanPrompt:
       'Why do we check `visited` BEFORE pushing onto the BFS queue instead of only when popping?',
     keyTakeaways: [
@@ -74,6 +80,19 @@ export const dsaModule6Lessons: ConceptLesson[] = [
         paragraphs: [
           'Problems like Number of Islands, Rotting Oranges, and Word Search do not give you an adjacency list—each `(r, c)` cell is a node whose 4 neighbors are `(r±1, c)` and `(r, c±1)`!',
         ],
+      },
+      {
+        id: 'enqueue-marking-and-state-graphs',
+        title: 'Preventing Duplicate Queue Pushes & Modeling State Graphs',
+        paragraphs: [
+          'In BFS, mark a vertex visited the moment you enqueue it—not when you dequeue it. Otherwise multiple neighbors at distance d push the same distance-(d+1) vertex into the queue repeatedly, exploding queue size and runtime on dense grids.',
+          'Many hard graph problems disguise extra state inside the node key: for example, `(row, col, keysBitmask)` in Shortest Path to Get All Keys or `(node, remainingStops)` in Cheapest Flights.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Enqueue-Time Marking Rule',
+          body: 'Marking `visited.add(nxt)` before `queue.push(nxt)` ensures every reachable vertex enters the FIFO queue at most once.',
+        },
       },
     ],
     codeBlueprints: [
@@ -199,6 +218,12 @@ export const dsaModule6Lessons: ConceptLesson[] = [
       space: 'O(V + E)',
       scaleExample: 'A* often explores 5×–20× fewer tiles than Dijkstra on open maps',
     },
+    glossary: {
+      'Dijkstra’s Algorithm': 'Priority-queue shortest-path algorithm for graphs with non-negative edge weights in O((V + E) log V) time.',
+      'Edge Relaxation': 'Updating `dist[v] = min(dist[v], dist[u] + w(u, v))` whenever a shorter route through `u` is discovered.',
+      'Admissible Heuristic': 'Estimate `h(n)` in A* that never overestimates true remaining cost to the goal, preserving optimality.',
+      'Bellman-Ford': 'O(V · E) shortest-path algorithm that handles negative edge weights and detects negative-weight cycles.',
+    },
     feynmanPrompt:
       'What makes a heuristic `h(n)` "admissible" in A*, and why does that guarantee A* still finds the optimal shortest path?',
     keyTakeaways: [
@@ -233,6 +258,19 @@ export const dsaModule6Lessons: ConceptLesson[] = [
         paragraphs: [
           'Need negative edge weights or currency-arbitrage cycle detection? Run Bellman-Ford in O(V·E). Need All-Pairs shortest paths on a small graph (V ≤ 400)? Run 4-line Floyd-Warshall in O(V³).',
         ],
+      },
+      {
+        id: 'stale-heap-and-invariants',
+        title: 'Stale Heap Entries & Priority Queue Invariants',
+        paragraphs: [
+          'Standard heaps in Python (`heapq`) and TypeScript do not support O(log V) decrease-key cleanly. Instead, push a fresh `(newDist, v)` tuple onto the min-heap whenever you relax an edge, and discard popped pairs where `poppedDist > dist[u]` immediately.',
+          'For grid pathfinding with uniform weights or A*, an admissible heuristic such as Manhattan distance never overestimates remaining cost—focusing search toward the target without sacrificing optimality.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Why Negative Edges Break Dijkstra',
+          body: 'Dijkstra assumes `dist[u]` is final the moment `u` leaves the min-heap. A negative downstream edge can retroactively invalidate already-settled distances—use Bellman-Ford or SPFA instead.',
+        },
       },
     ],
     codeBlueprints: [
@@ -358,6 +396,12 @@ export const dsaModule6Lessons: ConceptLesson[] = [
       space: 'O(V + E)',
       scaleExample: 'Inverse Ackermann α(10⁸⁰) ≤ 4—DSU is practically constant time!',
     },
+    glossary: {
+      'Kahn’s Algorithm': 'BFS topological sort that repeatedly dequeues vertices whose in-degree reaches zero.',
+      'In-Degree': 'Number of incoming directed prerequisite edges pointing into a vertex.',
+      'Disjoint Set Union (DSU)': 'Union-Find structure maintaining connected components with near-O(1) `find` and `union` operations.',
+      'Path Compression': 'Flattening parent pointers directly to the component root during `find(x)`, yielding O(α(n)) amortized time.',
+    },
     feynmanPrompt:
       'How do Union-by-Rank and Path Compression work together inside Disjoint Set Union (DSU)?',
     keyTakeaways: [
@@ -392,6 +436,19 @@ export const dsaModule6Lessons: ConceptLesson[] = [
         paragraphs: [
           'In `find(x)`: `if (parent[x] !== x) parent[x] = find(parent[x]); return parent[x];`. That single recursive assignment flattens deep trees directly to the root captain so subsequent lookups take 1 hop!',
         ],
+      },
+      {
+        id: 'cycle-detection-dsu-vs-kahns',
+        title: 'Cycle Detection & Union-by-Rank vs. Kahn’s Indegree',
+        paragraphs: [
+          'In directed graphs, Kahn’s BFS topological sort detects cycles whenever fewer than V nodes reach `inDegree === 0`. In undirected graphs, DSU detects cycles the instant `find(u) === find(v)` before uniting edge `(u, v)`.',
+          'Always pair path compression with union-by-rank (or union-by-size) so merging two components never creates a skewed chain—keeping worst-case sequences bounded by the inverse Ackermann function α(n) ≤ 5 for any practical input.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Directed vs. Undirected Toolkit',
+          body: 'Need dependency order on a DAG? Use Kahn’s BFS (`inDegree === 0`). Merging dynamic undirected groups or finding Kruskal MST edges? Reach for DSU.',
+        },
       },
     ],
     codeBlueprints: [
@@ -508,6 +565,12 @@ export const dsaModule6Lessons: ConceptLesson[] = [
       space: 'O(V + E)',
       scaleExample: 'Note: MST minimizes TOTAL wire cost, unlike Dijkstra (shortest path from 1 source)!',
     },
+    glossary: {
+      'Minimum Spanning Tree (MST)': 'Subset of V - 1 edges connecting all V vertices with minimum possible total weight and zero cycles.',
+      'Kruskal’s Algorithm': 'Sorts all edges by weight ascending and greedily adds any edge that connects two distinct DSU components.',
+      'Prim’s Algorithm': 'Grows an MST outward from one starting vertex using a min-heap of edges crossing the visited cut.',
+      'Cut Property': 'Proof that the lightest edge crossing any partition of graph vertices must belong to some Minimum Spanning Tree.',
+    },
     feynmanPrompt:
       'Why is the Minimum Spanning Tree NOT the same thing as Dijkstra’s shortest-path tree?',
     keyTakeaways: [
@@ -542,6 +605,19 @@ export const dsaModule6Lessons: ConceptLesson[] = [
         paragraphs: [
           'Split vertices into any two groups. If you take the single lightest edge crossing between the two groups, could swapping it for a heavier crossing edge ever make a cheaper tree? Never! That mathematical guarantee proves both Kruskal and Prim always find the exact global minimum.',
         ],
+      },
+      {
+        id: 'kruskal-vs-prim-cut-property',
+        title: 'Kruskal (Edge-Sorted + DSU) vs. Prim (Vertex-Cut + Min-Heap)',
+        paragraphs: [
+          'Kruskal shines on sparse graphs (`E ≈ V`) or when edges already come sorted: sort all edges by weight in O(E log E), then scan once uniting components with DSU in O(E α(V)).',
+          'Prim mirrors Dijkstra on dense graphs (`E ≈ V²`): start from one vertex and pull the cheapest crossing edge from a min-heap (or O(V²) array without a heap when dense) until all V vertices join the spanning tree.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'MST ≠ Shortest-Path Tree',
+          body: 'Dijkstra minimizes total distance from ONE source root to each node; MST minimizes the SUM of all chosen edges across the entire network.',
+        },
       },
     ],
     codeBlueprints: [

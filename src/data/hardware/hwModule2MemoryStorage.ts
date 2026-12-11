@@ -12,12 +12,53 @@ export const hwModule2Lessons: ConceptLesson[] = [
     estimatedMinutes: 10,
     simulatorId: 'ram-channels',
     tags: ['DDR5', 'DDR4', 'Dual Channel', 'CAS Latency', 'PMIC', 'DRAM'],
+    beginnerSummary:
+      'RAM is the active workspace where running programs and data live while powered on—orders of magnitude faster than SSDs, built from billions of microscopic leaky capacitors that lose everything when you pull the plug.',
     mentalModel:
-      'RAM is the CPU’s high-speed volatile workbench: 100x faster than NVMe SSDs, storing active OS pages and variables in tiny leaky capacitors refreshed every 64 milliseconds.',
+      'RAM is the CPU’s high-speed volatile workbench: ~1,000× lower latency than NVMe SSDs, storing active OS pages and variables in tiny leaky capacitors refreshed every 32 ms (DDR5) or 64 ms (DDR4).',
+    everydayAnalogy: {
+      title: 'Two-Lane Office Desk Made of Leaky Sandcastles',
+      story:
+        'DRAM bits are tiny sandcastles (1 capacitor each) that slowly crumble unless an attendant touches up every row every 32–64 milliseconds. Installing a single RAM stick only gives the CPU one highway lane (64-bit); populating two matched slots (Dual Channel, A2 + B2) opens a second parallel lane (128-bit) instantly.',
+      mapping: [
+        { realWorld: 'Leaky sandcastles needing constant touch-ups', concept: '1T1C DRAM Refresh (32ms DDR5 / 64ms DDR4)' },
+        { realWorld: 'Opening a second parallel highway', concept: 'Dual-Channel 128-Bit Bus (A2 + B2)' },
+        { realWorld: 'Waiting at the tollbooth after pulling up', concept: 'Open-Row tCAS Latency (~10 ns)' },
+        { realWorld: 'Tide washing everything away at shutdown', concept: 'Volatile Memory' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You upgrade a PC from DDR4-3200 CL16 (1 stick × 32 GB) to DDR4-3200 CL16 (2 sticks × 16 GB in slots A2 + B2). Capacity stays 32 GB—what changes?',
+      options: [
+        'Nothing changes because clock rate is still 3200 MT/s',
+        'Memory bus width doubles from 64-bit to 128-bit, doubling peak memory bandwidth (~25.6 → ~51.2 GB/s)!',
+        'RAM stops needing refresh cycles',
+      ],
+      correctIndex: 1,
+      reveal: 'Two DIMMs across the two memory channels run in parallel (128 bits wide per clock), doubling sustainable bandwidth immediately!',
+    },
+    architectureProfile: {
+      readLatency: '~10 ns open-row tCAS · 60–80 ns random',
+      writeLatency: '~60–80 ns (buffered in IMC write queue)',
+      throughputCeiling: '~51 GB/s (DDR4) · ~96 GB/s (DDR5 Dual)',
+      stateFootprint: '16–192 GB (desktop) · TB+ (8/12-ch server)',
+      blastRadius: 'Marginal XMP/overclock bit-flips corrupt page caches silently or trigger random BSOD/panics.',
+      scaleBenchmark: 'Dual-channel doubles 64-bit → 128-bit bus',
+    },
+    glossary: {
+      '1T1C Cell': 'One Transistor + One Capacitor storing one volatile DRAM bit as electrical charge.',
+      'Dual Channel': 'Running two memory controller channels simultaneously across matched DIMMs (e.g., slots A2 + B2) for 2× bandwidth.',
+      'CAS Latency (CL / tCAS)': 'Clock cycles between sending a column read command and receiving the first data burst on an open row.',
+      'PMIC (Power Management IC)': 'On-DIMM voltage regulator chip introduced in DDR5 to deliver clean 1.1V power locally.',
+      'SPD / XMP / EXPO': 'EEPROM profile chip telling BIOS factory JEDEC or factory-validated high-speed timings.',
+    },
+    feynmanPrompt:
+      'Explain why DDR5-6000 CL30 and DDR4-3200 CL16 share ~10 ns open-row CAS latency yet deliver very different real bandwidth, and why slots A2+B2 matter.',
     keyTakeaways: [
-      'Each DRAM bit is 1 transistor + 1 microscopic capacitor (1T1C)—capacitors leak charge, so memory must refresh continuously and vanishes at power-off.',
+      'Each DRAM bit is 1 transistor + 1 microscopic capacitor (1T1C)—capacitors leak charge, so DDR5 refreshes rows every 32 ms (3.9 µs tREFI; DDR4 uses 64 ms) and vanishes at power-off.',
       'Populating two matching DIMM slots (Dual Channel) doubles bus width from 64-bit to 128-bit, doubling bandwidth immediately.',
-      'True latency in nanoseconds = (CAS Latency × 2000) / MT/s — high MT/s AND tight CL timings both matter.',
+      'Open-row column latency tCAS (ns) = (CAS Latency × 2000) / MT/s ≈ 10 ns; a full random closed-row CPU load-to-use stall adds tRP + tRCD + IMC/PHY traversal (~60–80 ns).',
     ],
     hardwareAnatomy: {
       modelId: 'ram',
@@ -36,8 +77,8 @@ export const hwModule2Lessons: ConceptLesson[] = [
           name: 'DRAM Memory ICs',
           role: 'Silicon dies containing billions of 1-transistor-1-capacitor cells organized into banks, rows, and columns.',
           where: 'Mounted in a row along the front/back of the DIMM PCB.',
-          significance: 'Stores active OS code, heap allocations, and disk page caches at ~60–80ns access time.',
-          specs: '16Gb–24Gb Dies · 64ms Refresh',
+          significance: 'Stores active OS code, heap allocations, and disk page caches at ~60–80ns random load-to-use access time.',
+          specs: '16Gb–24Gb Dies · 32ms DDR5 Refresh',
           colorHex: '#1f2937',
         },
         {
@@ -103,28 +144,48 @@ export const hwModule2Lessons: ConceptLesson[] = [
         id: 'ram-mechanics',
         title: 'How DRAM Works & Why Channels Matter',
         paragraphs: [
-          'Unlike CPU SRAM caches (6 transistors per bit, no refresh, ultra-expensive), main memory uses Dynamic RAM (DRAM): a single transistor and microscopic capacitor per bit. Because capacitors lose electrons within milliseconds, the memory controller pauses every few microseconds to read and rewrite (refresh) rows.',
-          'Each DDR5 DIMM splits its 64-bit bus into two independent 32-bit addressable sub-channels, improving concurrency. Installing two sticks in slots A2 + B2 enables Dual-Channel mode across the CPU’s two memory controllers.',
+          'Unlike CPU SRAM caches (6 transistors per bit, no refresh, ultra-expensive), main memory uses Dynamic RAM (DRAM): a single transistor and microscopic capacitor per bit. Because capacitors lose charge within milliseconds, the memory controller refreshes rows periodically—every 64 ms on DDR4 (7.8 µs tREFI) and every 32 ms on DDR5 (3.9 µs tREFI, halving to 1.95 µs above 85°C), while DDR5 also adds on-die ECC.',
+          'The formula `(CL × 2000) / MT/s` yields ~10 ns for both DDR4-3200 CL16 and DDR5-6000 CL30: that measures Column Access Strobe (`tCAS`) when the row buffer is already open. On a random closed-row miss, end-to-end CPU load-to-use latency (~60–80 ns) also includes precharge (`tRP`), row activate (`tRCD`), and IMC/PHY serialization.',
         ],
         callout: {
           kind: 'formula',
           title: 'True First-Word RAM Latency (Nanoseconds)',
-          body: 'Latency (ns) = (CAS Latency × 2000) / Transfer Rate (MT/s)   |   Bandwidth (GB/s) = MT/s × 8 bytes × Channels / 1000',
+          body: 'Open-Row tCAS (ns) = (CAS Latency × 2000) / Transfer Rate (MT/s)   |   Peak Bandwidth (GB/s) = MT/s × 8 bytes × Channels / 1000',
         },
       },
+      {
+        id: 'ddr5-subchannels-slots',
+        title: 'DDR5 Dual 32-Bit Sub-Channels & Why Slot Order (A2+B2) Matters',
+        paragraphs: [
+          'Each DDR5 DIMM splits its 64-bit data bus into two independent 32-bit addressable sub-channels (plus 8 ECC/on-die parity bits internally), letting the memory controller service two smaller 32-byte requests concurrently instead of stalling behind one monolithic 64-bit bus.',
+          'On daisy-chain 4-slot motherboards, always populate slots A2 and B2 (the slots farthest from the CPU on each channel) when running two sticks: leaving an open trace stub *after* a DIMM in A1/B1 causes high-frequency signal reflections that cap stable MT/s.',
+        ],
+      },
     ],
-    codeBlueprint: {
-      title: 'Computing True RAM Latency & Peak Bandwidth',
-      language: 'typescript',
-      caption: 'Higher CL numbers on DDR5 do not mean slower latency—frequency doubled too!',
-      code: `function analyzeRam(mtPerSec: number, casLatency: number, channels: 1 | 2) {
+    codeBlueprints: [
+      {
+        title: 'Computing True RAM Latency & Peak Bandwidth',
+        language: 'typescript',
+        caption: 'Higher CL numbers on DDR5 do not mean slower latency—frequency doubled too!',
+        code: `function analyzeRam(mtPerSec: number, casLatency: number, channels: 1 | 2) {
   const trueLatencyNs = (casLatency * 2000) / mtPerSec;
   const peakBandwidthGbPerSec = (mtPerSec * 8 * channels) / 1000;
   return { trueLatencyNs: +trueLatencyNs.toFixed(2), peakBandwidthGbPerSec };
 }
 // DDR4-3200 CL16 Dual -> 10.0ns, 51.2 GB/s
 // DDR5-6000 CL30 Dual -> 10.0ns, 96.0 GB/s`,
-    },
+      },
+      {
+        title: 'Verify Installed DIMM Slots, Speed & ECC via Linux CLI',
+        language: 'bash',
+        caption: 'Audit actual populated DIMM channels, configured MT/s speed, and page cache footprint.',
+        code: `# Confirm populated slots (look for A2/B2 dual-channel population and Configured Speed)
+sudo dmidecode -t memory | grep -E "Locator:|Size:|Configured Memory Speed:|Type:"
+
+# Inspect Linux kernel page cache vs active anonymous memory
+free -h && vmstat -s | head -n 10`,
+      },
+    ],
     tradeOffs: [
       {
         approach: '2× Sticks (Dual Channel, 1DPC)',
@@ -196,8 +257,49 @@ export const hwModule2Lessons: ConceptLesson[] = [
     estimatedMinutes: 11,
     simulatorId: 'nvme-nand',
     tags: ['NVMe', 'M.2', '3D NAND', 'SLC Cache', 'Wear Leveling', 'TRIM'],
+    beginnerSummary:
+      'An NVMe SSD stores files permanently using trapped electric charges inside 3D silicon towers—it speaks straight to the CPU over PCIe lanes with 64,000 parallel queues instead of one legacy SATA lane.',
     mentalModel:
       'An NVMe SSD is a parallel multi-core embedded computer wired straight to the CPU over PCIe, juggling thousands of NAND flash blocks because flash can read pages fast but must erase huge blocks before rewriting.',
+    everydayAnalogy: {
+      title: 'Permanent-Marker Whiteboard Pages That Erase Only by Whole Chapter',
+      story:
+        'NAND flash lets you read any 4 KB line in microseconds, but you cannot overwrite a single used line—you can only erase an entire 8 MB chapter at once! So an assistant (FTL controller) writes edits onto clean blank pages in a scratch pad (pseudo-SLC cache), updates an address index (DRAM map), and erases old trash chapters silently at night (TRIM + GC).',
+      mapping: [
+        { realWorld: 'Writing fast edits onto blank VIP sheets', concept: 'Pseudo-SLC Write Buffer' },
+        { realWorld: 'Index binder tracking latest page numbers', concept: 'FTL Mapping Table in DRAM' },
+        { realWorld: 'Crossing out deleted pages so cleaner erases them', concept: 'OS TRIM / Discard Command' },
+        { realWorld: 'Rotating writing across every notebook evenly', concept: 'Wear Leveling' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'You copy a single 250 GB archive onto a 1 TB consumer QLC NVMe drive that is already 70% full. Halfway through, write speed craters from 5,000 MB/s to 180 MB/s. Why?',
+      options: [
+        'PCIe switches from x4 to x1 mid-file',
+        'Empty free space shrunk the pseudo-SLC cache, so once full the controller writes slow 4-bit QLC directly while folding old blocks!',
+        'Linux runs out of file descriptors',
+      ],
+      correctIndex: 1,
+      reveal: 'Dynamic pseudo-SLC caching shrinks as drives fill up; hitting the SLC cliff forces simultaneous slow native QLC writes + Garbage Collection!',
+    },
+    architectureProfile: {
+      readLatency: '20–90 µs (random 4K read)',
+      writeLatency: '15–40 µs (SLC cache) · 1+ ms (GC stall)',
+      throughputCeiling: '7.4 GB/s (Gen4 x4) · 14.5 GB/s (Gen5 x4)',
+      stateFootprint: '512 GB – 8 TB non-volatile 3D NAND',
+      blastRadius: 'Running with <10% free space triggers severe write amplification and accelerates NAND cell wear.',
+      scaleBenchmark: '1,000,000+ random 4K IOPS vs ~120 HDD',
+    },
+    glossary: {
+      'FTL (Flash Translation Layer)': 'Controller firmware translating OS Logical Block Addresses (LBA) to physical NAND pages and spreading wear.',
+      'SLC / TLC / QLC': '1, 3, or 4 bits stored per flash cell—more bits increase density and lower cost while reducing speed and endurance.',
+      'Write Amplification Factor (WAF)': 'Ratio of physical NAND bytes erased/written to logical host bytes written.',
+      'TRIM / UNMAP': 'OS command informing the SSD controller that deleted file blocks no longer hold live data.',
+      'HMB (Host Memory Buffer)': 'NVMe feature letting cheaper DRAM-less SSDs borrow a ~32–64 MB slice of system RAM via PCIe.',
+    },
+    feynmanPrompt:
+      'Explain why NAND flash cannot overwrite 4 KB pages in place, why TRIM improves sustained speed, and what causes the SLC write-cache cliff.',
     keyTakeaways: [
       'NVMe speaks natively over 4 PCIe lanes with 64,000 queues × 64,000 commands, replacing legacy single-queue SATA AHCI.',
       'SSD controllers use fast pseudo-SLC caching for burst writes; once the SLC cache fills during huge copies, speeds drop to native TLC/QLC speeds.',
@@ -281,16 +383,41 @@ export const hwModule2Lessons: ConceptLesson[] = [
           'NAND flash reads and writes in 4KB–16KB pages, but can only erase in huge 4MB–16MB blocks. To avoid erasing and rewriting a whole 8MB block whenever you tweak 4KB, the Flash Translation Layer (FTL) writes the new 4KB to a clean free page, marks the old page invalid, and updates its virtual-to-physical map.',
           'When you delete a file in Windows/macOS/Linux, the OS sends a TRIM command so the SSD knows those old pages are garbage and can erase them silently during idle time.',
         ],
+        callout: {
+          kind: 'warning',
+          title: 'Never Fill an SSD Past 85%–90% in Production',
+          body: 'Leave 10%–15% over-provisioning/free capacity so the FTL always has clean erased blocks ready; an almost-full SSD multiplies Write Amplification (WAF) and destroys tail latency.',
+        },
+      },
+      {
+        id: 'nvme-queues-and-hmb',
+        title: 'AHCI Single Queue vs. 64K NVMe Queues & DRAM-Less HMB',
+        paragraphs: [
+          'Legacy SATA AHCI serialized all requests through a single queue of 32 commands—forcing fast flash dies to wait behind one CPU interrupt. NVMe sits directly on PCIe and supports up to 64,000 parallel submission/completion queue pairs with 64,000 commands each—letting every CPU core submit I/O locklessly.',
+          'High-end drives dedicate 1–2 GB of on-board LPDDR4 DRAM for the FTL lookup table, whereas budget DRAM-less NVMe drives borrow 32–64 MB of your host DDR5 via Host Memory Buffer (HMB) over PCIe DMA.',
+        ],
       },
     ],
-    codeBlueprint: {
-      title: 'Why Sequential & Aligned 4K I/O Maximizes NVMe IOPS',
-      language: 'bash',
-      caption: 'Using fio with direct I/O and high queue depth (iodepth=64) unleashes NVMe’s parallel queues vs. legacy single-queue access.',
-      code: `# Benchmark true NVMe random 4K read IOPS across parallel submission queues
+    codeBlueprints: [
+      {
+        title: 'Why Sequential & Aligned 4K I/O Maximizes NVMe IOPS',
+        language: 'bash',
+        caption: 'Using fio with direct I/O and high queue depth (iodepth=64) unleashes NVMe’s parallel queues vs. legacy single-queue access.',
+        code: `# Benchmark true NVMe random 4K read IOPS across parallel submission queues
 fio --name=randread --ioengine=io_uring --direct=1 --rw=randread \\
     --bs=4k --iodepth=64 --numjobs=4 --size=4G --runtime=30`,
-    },
+      },
+      {
+        title: 'Inspect NVMe Wear Leveling, Temperature & TRIM Health',
+        language: 'bash',
+        caption: 'Query SMART endurance counters and run periodic non-destructive block TRIM.',
+        code: `# Read controller temperature, percentage worn endurance, and host bytes written
+sudo nvme smart-log /dev/nvme0n1
+
+# Discard unallocated filesystem blocks cleanly
+sudo fstrim -v /`,
+      },
+    ],
     tradeOffs: [
       {
         approach: 'TLC NAND + Dedicated DRAM',
@@ -367,8 +494,45 @@ fio --name=randread --ioengine=io_uring --direct=1 --rw=randread \\
     estimatedMinutes: 9,
     simulatorId: 'hdd-mechanics',
     tags: ['HDD', 'Magnetic Platters', 'Seek Time', 'RPM', 'CMR vs SMR', 'SATA'],
+    beginnerSummary:
+      'A Hard Disk Drive stores terabytes cheaply on spinning magnetic platters read by a moving arm—great for huge video archives and sequential streams, but ~5,000× slower at random jumps than an NVMe SSD.',
     mentalModel:
       'An HDD is a precision mechanical record player spinning aluminum-glass disks at 7,200 RPM while magnetic heads surf a 5-nanometer cushion of air—unbeatable per-terabyte cost, brutal random-seek latency.',
+    everydayAnalogy: {
+      title: 'A Spinning Record Player Searching Random Tracks Across a Stadium',
+      story:
+        'Listening to one full album side sequentially (streaming a 10 GB movie off an HDD) is smooth and effortless. Asking the record needle to jump to 100 random songs scattered across 10 spinning vinyl records forces the arm to swing and wait half a spin every single time!',
+      mapping: [
+        { realWorld: 'Swinging the needle arm to the right ring', concept: 'Seek Time (~4–9 ms)' },
+        { realWorld: 'Waiting for the spinning track to pass under the head', concept: 'Rotational Latency (~4.17 ms @ 7200 RPM)' },
+        { realWorld: 'Playing one continuous track smoothly', concept: 'Sequential Streaming (~240 MB/s)' },
+        { realWorld: 'Overlapping shingles forcing neighbor rewrites', concept: 'SMR Track Rewriting Penalty' },
+      ],
+    },
+    predictPrompt: {
+      question:
+        'Roughly how many random 4 KB database reads per second (IOPS) can a single 7,200 RPM spinning HDD sustain?',
+      options: ['100,000 IOPS', '~80–120 IOPS (capped by ~8–12 ms mechanical seek + rotation per read!)', '10,000 IOPS'],
+      correctIndex: 1,
+      reveal: '1,000 ms ÷ ~10 ms average seek + half-rotation wait ≈ 100 IOPS—which is why databases and OS boot volumes must run on flash SSDs!',
+    },
+    architectureProfile: {
+      readLatency: '8–14 ms random · ~250 MB/s sequential',
+      writeLatency: '8–14 ms random (SMR drops <10 MB/s)',
+      throughputCeiling: '~120 random IOPS · 280 MB/s outer track',
+      stateFootprint: '4 TB – 30+ TB helium-sealed CMR/HAMR',
+      blastRadius: 'SMR drives stall ZFS/RAID array rebuilds for days; drop/shock crashes heads at 5 nm fly height.',
+      scaleBenchmark: '~$12–$15/TB bulk cloud archival king',
+    },
+    glossary: {
+      'Seek Time': 'Milliseconds required for the voice-coil actuator arm to move and settle onto the target cylinder.',
+      'Rotational Latency': 'Average half-revolution delay waiting for the target sector to spin beneath the read/write head.',
+      'CMR vs SMR': 'Conventional Magnetic Recording writes non-overlapping tracks; Shingled Magnetic Recording overlaps tracks like roof shingles, crushing random rewrite speed.',
+      'NCQ (Native Command Queuing)': 'Elevator-style disk firmware reordering up to 32 queued seeks to minimize arm sweeps.',
+      'SMART Telemetry': 'Built-in drive diagnostics tracking reallocated sectors, pending errors, temperature, and spin-up retries.',
+    },
+    feynmanPrompt:
+      'Derive the ~4.17 ms average rotational latency of a 7,200 RPM drive and explain why HDDs still thrive in petabyte object stores despite slow random IOPS.',
     keyTakeaways: [
       'Every random HDD access pays physical mechanical delay: Seek Time (~4–9ms arm swing) + Rotational Latency (~4.1ms half-turn at 7,200 RPM).',
       'That ~10ms latency limits an HDD to ~100–150 random IOPS—roughly 5,000× fewer random IOPS than an NVMe SSD!',
@@ -457,6 +621,41 @@ fio --name=randread --ioengine=io_uring --direct=1 --rw=randread \\
           title: 'CMR vs. SMR Drives in RAID/NAS',
           body: 'Shingled Magnetic Recording (SMR) overlaps tracks like roof shingles to boost capacity, but rewriting one track forces rewriting neighbors—causing catastrophic slowdowns during RAID/ZFS rebuilds. Prefer CMR for NAS!',
         },
+      },
+      {
+        id: 'outer-vs-inner-tracks',
+        title: 'Outer vs. Inner Track Geometry (Zoned Bit Recording)',
+        paragraphs: [
+          'Because outer platter tracks have a much larger circumference than inner tracks near the spindle, spinning at constant 7,200 RPM sweeps far more magnetic sectors past the head per millisecond on the outer edge. Outer-track sequential reads hit ~260 MB/s, gradually tapering to ~130 MB/s on the innermost tracks.',
+          'Always monitor SMART attributes `Reallocated_Sector_Ct` and `Current_Pending_Sector`: rising counts warn of imminent platter degradation well before total mechanical failure.',
+        ],
+      },
+    ],
+    codeBlueprints: [
+      {
+        title: 'Compute Mechanical HDD Latency & IOPS Ceiling',
+        language: 'typescript',
+        caption: 'First-principles calculation from RPM and actuator seek time showing why HDDs cap near ~100–130 random IOPS.',
+        code: `export function estimateHddRandomIops(rpm: 5400 | 7200 | 10000, seekMs = 5.5) {
+  const fullRotationMs = 60_000 / rpm;
+  const avgRotationalLatencyMs = fullRotationMs / 2;
+  const totalAccessMs = seekMs + avgRotationalLatencyMs;
+  return {
+    avgRotationalLatencyMs: +avgRotationalLatencyMs.toFixed(2),
+    totalAccessMs: +totalAccessMs.toFixed(2),
+    maxRandomIops: Math.round(1000 / totalAccessMs),
+  };
+}`,
+      },
+      {
+        title: 'Inspect SMART Health & Check CMR/SMR Trim Support',
+        language: 'bash',
+        caption: 'Verify critical SMART sector counters and check whether a spinning drive is CMR or SMR.',
+        code: `# Print overall SMART health and reallocated/pending bad sector counts
+sudo smartctl -a /dev/sda | grep -E "Model|Rotation|Reallocated|Pending|SMART overall"
+
+# Identify SMR drives quickly (SMR drives often advertise TRIM support via hdparm)
+sudo hdparm -I /dev/sda | grep -i "TRIM"`,
       },
     ],
     tradeOffs: [

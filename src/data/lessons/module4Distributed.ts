@@ -694,17 +694,18 @@ func isLogAtLeastAsUpToDate(cLastTerm, cLastIdx, myLastTerm, myLastIdx uint64) b
       {
         title: 'Idempotent Consumer With SQL Deduplication',
         language: 'sql',
-        caption: 'Guarantees exact-once business side-effects over At-Least-Once Kafka/SQS delivery inside one local ACID transaction.',
+        caption: 'Atomic PostgreSQL CTE applies the balance mutation ONLY when RETURNING proves this event_id was newly claimed.',
         code: `BEGIN;
-  INSERT INTO processed_events (event_id, processed_at)
-  VALUES (:event_id, NOW())
-  ON CONFLICT (event_id) DO NOTHING;
-
-  -- Only apply ledger mutation if event_id was newly inserted
-  UPDATE accounts SET balance = balance + :amount
-  WHERE id = :account_id AND EXISTS (
-    SELECT 1 FROM processed_events WHERE event_id = :event_id AND xmax = 0
-  );
+  WITH newly_claimed AS (
+    INSERT INTO processed_events (event_id, processed_at)
+    VALUES (:event_id, NOW())
+    ON CONFLICT (event_id) DO NOTHING
+    RETURNING event_id
+  )
+  UPDATE accounts
+  SET balance = balance + :amount
+  WHERE id = :account_id
+    AND EXISTS (SELECT 1 FROM newly_claimed);
 COMMIT;`,
       },
       {

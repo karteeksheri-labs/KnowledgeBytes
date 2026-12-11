@@ -1,6 +1,5 @@
 import React from 'react';
-import { databaseTrack } from '@/data/databaseTrack';
-import { systemDesignTrack } from '@/data/systemDesignTrack';
+import { ALL_TRACKS } from '@/data/tracksRegistry';
 import { Link, BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { LearningProvider } from './context/LearningContext';
 import { TopNav } from './components/layout/TopNav';
@@ -59,21 +58,15 @@ export const AppShell: React.FC = () => {
             <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Courses
             </div>
-            <Link to="/courses/dsa" className="block hover:text-[var(--accent-primary)]">
-              Data Structures &amp; Algorithms (28 Labs)
-            </Link>
-            <Link to="/courses/system-design" className="block hover:text-[var(--accent-primary)]">
-              System Design ({systemDesignTrack.lessons.length} Labs)
-            </Link>
-            <Link to="/courses/computer-hardware" className="block hover:text-[var(--accent-primary)]">
-              Computer Hardware 3D (12 Labs)
-            </Link>
-            <Link to="/courses/high-performance-computing" className="block hover:text-[var(--accent-primary)]">
-              High Performance Computing (12 Labs)
-            </Link>
-            <Link to="/courses/operating-systems" className="block hover:text-[var(--accent-primary)]">Operating Systems (12 Labs)</Link>
-            <Link to="/courses/distributed-ai-infra" className="block hover:text-[var(--accent-primary)]">Distributed AI &amp; Inference Systems (12 Labs)</Link>
-            <Link to="/courses/database-internals" className="block hover:text-[var(--accent-primary)]">Database Internals ({databaseTrack.lessons.length} Labs)</Link>
+            {ALL_TRACKS.map((track) => (
+              <Link
+                key={track.slug}
+                to={`/courses/${track.slug}`}
+                className="block hover:text-[var(--accent-primary)]"
+              >
+                {track.title} ({track.lessons.length} Labs)
+              </Link>
+            ))}
           </div>
           <div className="space-y-1.5">
             <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">

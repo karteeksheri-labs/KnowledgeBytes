@@ -3,9 +3,9 @@ import { ALL_TRACKS } from '@/data/tracksRegistry';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
   it('contains seven active tracks with globally unique lessons and simulators', () => {
-    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 32, 12, 12, 12, 12, 11]);
+    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 32, 12, 20, 12, 12, 11]);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(119);
+    expect(allLessons).toHaveLength(127);
 
     const database = ALL_TRACKS.find(t => t.slug === 'database-internals')!;
     expect(database.modules).toHaveLength(4);
@@ -25,19 +25,34 @@ describe('KnowledgeBytes multi-course curriculum integrity', () => {
     expect(sims.size).toBe(allLessons.length);
   });
 
-  it('every lesson across all tracks has valid modules, 3+ experiments, trade-offs, and 3 valid quiz questions', () => {
+  it('every lesson across all tracks has valid modules, 3+ experiments, trade-offs, 3 valid unique quiz questions, and full learning-science parity', () => {
     for (const track of ALL_TRACKS) {
       const moduleIds = new Set(track.modules.map((m) => m.id));
       for (const lesson of track.lessons) {
-        expect(moduleIds.has(lesson.moduleId)).toBe(true);
-        expect(lesson.experiments.length).toBeGreaterThanOrEqual(3);
-        expect(lesson.tradeOffs.length).toBeGreaterThanOrEqual(2);
-        expect(lesson.productionCases.length).toBeGreaterThanOrEqual(2);
-        expect(lesson.quiz).toHaveLength(3);
+        const ctx = `${track.slug}/${lesson.slug}`;
+        expect(moduleIds.has(lesson.moduleId), ctx).toBe(true);
+        expect(lesson.beginnerSummary?.trim().length, ctx).toBeGreaterThan(0);
+        expect(lesson.mentalModel?.trim().length, ctx).toBeGreaterThan(0);
+        expect(lesson.everydayAnalogy, ctx).toBeDefined();
+        expect(lesson.everydayAnalogy!.mapping.length, ctx).toBeGreaterThanOrEqual(3);
+        expect(lesson.predictPrompt, ctx).toBeDefined();
+        expect(lesson.predictPrompt!.correctIndex, ctx).toBeGreaterThanOrEqual(0);
+        expect(lesson.predictPrompt!.correctIndex, ctx).toBeLessThan(lesson.predictPrompt!.options.length);
+        expect(lesson.predictPrompt!.reveal?.trim().length, ctx).toBeGreaterThan(0);
+        expect(Object.keys(lesson.glossary ?? {}).length, ctx).toBeGreaterThanOrEqual(4);
+        expect(lesson.feynmanPrompt?.trim().length, ctx).toBeGreaterThan(0);
+        expect(lesson.codeBlueprints?.length, ctx).toBeGreaterThanOrEqual(2);
+        expect(lesson.sections.length, ctx).toBeGreaterThanOrEqual(2);
+        expect(lesson.sections.some((s) => Boolean(s.callout)), ctx).toBe(true);
+        expect(lesson.experiments.length, ctx).toBeGreaterThanOrEqual(3);
+        expect(lesson.tradeOffs.length, ctx).toBeGreaterThanOrEqual(2);
+        expect(lesson.productionCases.length, ctx).toBeGreaterThanOrEqual(2);
+        expect(lesson.quiz, ctx).toHaveLength(3);
         for (const q of lesson.quiz) {
-          expect(q.options.length).toBeGreaterThanOrEqual(3);
-          expect(q.correctIndex).toBeGreaterThanOrEqual(0);
-          expect(q.correctIndex).toBeLessThan(q.options.length);
+          expect(q.options.length, ctx).toBeGreaterThanOrEqual(3);
+          expect(new Set(q.options).size, ctx).toBe(q.options.length);
+          expect(q.correctIndex, ctx).toBeGreaterThanOrEqual(0);
+          expect(q.correctIndex, ctx).toBeLessThan(q.options.length);
         }
       }
     }
@@ -85,6 +100,30 @@ describe('KnowledgeBytes multi-course curriculum integrity', () => {
         expect(lesson.interviewBlueprint!.staffDeepDives.length).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+
+  it('every HPC Module 5 optimization lesson defines 4 visual Before/After technique cards and full learning-science fields', () => {
+    const hpcTrack = ALL_TRACKS.find((t) => t.slug === 'high-performance-computing');
+    expect(hpcTrack).toBeDefined();
+    expect(hpcTrack!.modules).toHaveLength(5);
+    expect(hpcTrack!.lessons).toHaveLength(20);
+    expect(hpcTrack!.lessons.map((l) => l.order)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+
+    const optLessons = hpcTrack!.lessons.filter((l) => l.moduleId === 'hpc-optimization');
+    expect(optLessons).toHaveLength(8);
+    const schematics = new Set<string>();
+    for (const lesson of optLessons) {
+      expect(lesson.everydayAnalogy).toBeDefined();
+      expect(lesson.everydayAnalogy!.mapping.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.predictPrompt).toBeDefined();
+      expect(lesson.feynmanPrompt).toBeTruthy();
+      expect(lesson.codeBlueprints?.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.visualTechniques).toHaveLength(4);
+      for (const vt of lesson.visualTechniques!) {
+        schematics.add(vt.schematic);
+      }
+    }
+    expect(schematics.size).toBe(32);
   });
 
   it('every hardware lesson defines rich 3D anatomy and sub-parts, and all graph edges match slugs', () => {

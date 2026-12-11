@@ -29,6 +29,7 @@ import { ComplexityCard } from '@/components/lesson/ComplexityCard';
 import { ArchitectureProfileCard } from '@/components/lesson/ArchitectureProfileCard';
 import { InterviewBlueprintCard } from '@/components/lesson/InterviewBlueprintCard';
 import { LearningFlowStepper } from '@/components/lesson/LearningFlowStepper';
+import { VisualTechniqueAtlas } from '@/components/hpc/VisualTechniqueAtlas';
 
 const Hardware3DStage = lazy(() =>
   import('@/components/hardware3d/Hardware3DStage').then((m) => ({ default: m.Hardware3DStage }))
@@ -406,6 +407,10 @@ export const LessonPage: React.FC = () => {
               )}
             </div>
 
+            {lesson.visualTechniques && lesson.visualTechniques.length > 0 && (
+              <VisualTechniqueAtlas techniques={lesson.visualTechniques} />
+            )}
+
             {isBeginnerMode && (
               <div className="my-4">
                 <button
@@ -657,6 +662,14 @@ export const LessonPage: React.FC = () => {
               >
                 Interactive Lab
               </a>
+              {lesson.visualTechniques && lesson.visualTechniques.length > 0 && (
+                <a
+                  href="#optimization-atlas"
+                  className="block font-semibold text-cyan-700 dark:text-cyan-300"
+                >
+                  Visual Technique Atlas
+                </a>
+              )}
               {showFullDetails &&
                 lesson.sections.map((s) => (
                   <a

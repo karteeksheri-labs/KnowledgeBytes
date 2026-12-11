@@ -42,6 +42,12 @@ export const dsaModule2Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why reading arr[999] is O(1) while inserting at arr[0] is O(n).',
+    glossary: {
+      'Contiguous Memory': 'Storing array items side-by-side at consecutive RAM addresses without gaps.',
+      'Random Access (O(1))': 'Jumping directly to any index via arithmetic `baseAddress + index * elementBytes`.',
+      'Cache Line Spatial Locality': 'Fetching 64 consecutive bytes into CPU L1 cache automatically on a single element read.',
+      'Geometric Resizing': 'Doubling (or 1.5×–2× growing) dynamic array capacity when full to keep average append cost O(1) amortized.',
+    },
     keyTakeaways: [
       'Random access address = baseAddress + index × elementBytes → strictly O(1).',
       'Dynamic arrays (Python list, JS Array, C++ vector) double capacity when full for O(1) amortized append.',
@@ -73,6 +79,19 @@ export const dsaModule2Lessons: ConceptLesson[] = [
         title: 'The Secret Superpower: CPU Cache Locality',
         paragraphs: [
           'When the CPU reads arr[0], it automatically fetches the next 64 bytes (16 integers) into ultra-fast L1 cache (~1 ns). Scanning an array sequentially is often 10×–50× faster than chasing scattered pointers in a linked list.',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Pointer Offset & Amortized Resize Cost',
+          body: 'Address(i) = Base + i × sizeof(T)   |   Total copy work for N appends with 2× doubling < 2N → O(1) amortized!',
+        },
+      },
+      {
+        id: 'array-aliasing-in-place',
+        title: 'In-Place Array Pitfalls: Shift Direction & Static Capacity',
+        paragraphs: [
+          'When inserting at `idx` in-place, always shift right-to-left (`i = n-1` down to `idx`) so you never overwrite elements before copying them! Conversely, deleting at `idx` shifts left-to-right (`i = idx` up to `n-2`).',
+          'To delete in `O(1)` when element order does not matter (common in game-entity pools and heaps), swap the deleted element with the last element and `pop_back()` (`swap-remove`).',
         ],
       },
     ],
@@ -193,6 +212,12 @@ export const dsaModule2Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Why is it safe to throw away all remaining pairs involving L when arr[L] + arr[R] < target?',
+    glossary: {
+      'Two Pointers': 'Technique advancing two integer indices across a sequence in O(n) total moves and O(1) auxiliary space.',
+      'Monotonicity': 'Sorted or structured property guaranteeing moving a pointer one way strictly increases or decreases the metric.',
+      'In-Place Partitioning': 'Rearranging array items using swaps inside the original array without allocating a copy.',
+      'Dutch National Flag': 'Three-pointer (`low, mid, high`) 1-pass O(n) algorithm partitioning three categories (e.g., 0s, 1s, 2s).',
+    },
     keyTakeaways: [
       'Opposite-direction pointers work on sorted arrays (Two Sum II, 3Sum, Container With Most Water).',
       'Same-direction fast/slow pointers remove duplicates in-place or partition zeros/ones in O(1) space.',
@@ -226,6 +251,19 @@ export const dsaModule2Lessons: ConceptLesson[] = [
           '1) Opposite ends (L=0, R=n-1): Pair sums, palindromes, trapping rain water.',
           '2) Slow & Fast writer/reader: Remove duplicates in-place where `slow` tracks the end of the clean prefix.',
           '3) 3-way Dutch National Flag (low, mid, high): Sorts 0s, 1s, and 2s in a single pass.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'How to Spot Opposite-End Two Pointers in 5 Seconds',
+          body: 'Sorting + looking for a pair/triplet (`Two Sum II`, `3Sum`, `Container With Most Water`) or checking symmetry from edges inward (`Valid Palindrome`) screams `L = 0, R = n - 1`!',
+        },
+      },
+      {
+        id: 'three-sum-dedup',
+        title: 'Duplicate Skipping in 3Sum & Partition Boundaries',
+        paragraphs: [
+          'In **3Sum**, fix `nums[i]` and run Two Pointers `l = i + 1, r = n - 1`—reducing `O(n³)` down to `O(n²)`. Always skip duplicate values for `i` (`if (i > 0 && nums[i] === nums[i-1]) continue`) AND advance `l` past identical values after recording a match so output sets stay unique without a HashSet.',
+          'For **Slow/Fast Partitioning**, `slow` marks the boundary *after* the clean region (`nums[0..slow-1]` keeps valid elements), keeping logic clean with zero off-by-one confusion.',
         ],
       },
     ],
@@ -345,6 +383,12 @@ export const dsaModule2Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why Sliding Window runs in O(n) even when there is a while-loop shrinking Left inside the for-loop.',
+    glossary: {
+      'Sliding Window': 'Contiguous `[left..right]` subarray/substring maintained incrementally without recounting from scratch.',
+      'Prefix Sum': 'Cumulative array `prefix[i+1] = prefix[i] + arr[i]` answering any range sum `[L..R]` in O(1) via subtraction.',
+      'Amortized 2N Traversal': 'Proof that a nested `while` shrinking `left` stays O(n) overall because `left` never moves backward.',
+      'At-Most Trick': 'Counting "exactly K distinct" subarrays cleanly via `atMost(K) - atMost(K - 1)`.',
+    },
     keyTakeaways: [
       'Fixed-size window: move L and R together (max sum of size K).',
       'Variable-size window: expand R to meet condition, shrink L to restore validity or minimize length.',
@@ -376,6 +420,19 @@ export const dsaModule2Lessons: ConceptLesson[] = [
         title: 'How to Spot a Sliding Window Problem Instantly',
         paragraphs: [
           'Whenever a problem asks for the "longest", "shortest", or "count of" a CONTIGUOUS subarray or substring meeting a condition, think Sliding Window or Prefix Sum + HashMap.',
+        ],
+        callout: {
+          kind: 'formula',
+          title: 'Prefix Sum Range & Subarray-Equals-K Identity',
+          body: 'rangeSum(L, R) = prefix[R + 1] − prefix[L]   |   Subarrays summing to K ending at j = count(prefix[i] == currSum − K)',
+        },
+      },
+      {
+        id: 'prefix-hashmap-negatives',
+        title: 'Why Negative Numbers Break Sliding Window (And Fix It With Prefix + Map)',
+        paragraphs: [
+          'Variable Sliding Window relies on **monotonicity**: expanding `right` must only push a metric *toward* breaking, and shrinking `left` must only restore validity. Negative numbers violate that rule (`[-5, 10, -5]`).',
+          'Whenever negative numbers appear in "Subarray Sum Equals K", store cumulative sums in a HashMap initialized with `{0: 1}` and check how many prior prefixes equal `currSum - k` in strict `O(n)`!',
         ],
       },
     ],
@@ -499,6 +556,12 @@ export const dsaModule2Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Why does Floyd’s Tortoise (1×) and Hare (2×) guarantee they will meet if there is a cycle?',
+    glossary: {
+      'ListNode': 'Heap-allocated record holding `val` plus a reference pointer (`next`, and optionally `prev`) to adjacent nodes.',
+      'Dummy Head (Sentinel)': 'Artificial node placed before `head` so inserts/deletes at the front share identical code to middle nodes.',
+      'Floyd’s Cycle Detection': 'Slow (1-step) and fast (2-step) pointers catching cycle collisions in O(n) time and O(1) space.',
+      'Pointer Rewiring': 'Flipping `curr.next` references in-place after backing up `next = curr.next` to reverse or merge lists.',
+    },
     keyTakeaways: [
       'Always use a `dummy` head node when building or modifying lists—it eliminates head-null edge cases.',
       'Reversing takes 3 pointers (`prev`, `curr`, `next`) in O(n) time and O(1) space.',
@@ -530,6 +593,19 @@ export const dsaModule2Lessons: ConceptLesson[] = [
         title: 'Doubly Linked Lists & O(1) LRU Caches',
         paragraphs: [
           'Adding a `prev` pointer makes a Doubly Linked List. Pairing a HashMap (key → node) with a Doubly Linked List lets an LRU Cache promote, insert, and evict items in strictly O(1) time.',
+        ],
+        callout: {
+          kind: 'warning',
+          title: 'Null-Check `fast && fast.next` Every Step',
+          body: 'Advancing `fast = fast.next.next` throws a null-dereference exception if `fast.next` is `null`—always guard loop conditions with `while (fast && fast.next)`.',
+        },
+      },
+      {
+        id: 'floyd-cycle-entry-math',
+        title: 'Finding the Exact Start of a Linked List Cycle',
+        paragraphs: [
+          'Once Floyd’s Tortoise and Hare collide inside the cycle, reset one pointer back to `head` and step BOTH pointers forward by `1` node at a time: the exact node where they meet next is mathematically guaranteed to be the cycle entrance!',
+          'That holds because distance from `head` to cycle entry (`a`) equals remaining cycle wrap distance (`c`) modulo loop length.',
         ],
       },
     ],
@@ -648,6 +724,12 @@ export const dsaModule2Lessons: ConceptLesson[] = [
     },
     feynmanPrompt:
       'Explain why balanced brackets like "([)]" fail even though counts of ( and [ match.',
+    glossary: {
+      'LIFO Stack': 'Last-In First-Out container (`push`, `pop`, `peek`) powering expression parsing, undo, and iterative DFS.',
+      'FIFO Queue': 'First-In First-Out buffer implemented via ring array or linked deque for BFS and fair scheduling.',
+      'Deque (Double-Ended Queue)': 'Container supporting O(1) push and pop at BOTH front and back ends—essential for Sliding Window Maximum.',
+      'Monotonic Stack': 'Stack maintaining sorted order by popping dominated elements upon push, answering next-greater queries in O(n).',
+    },
     keyTakeaways: [
       'Stack = LIFO (DFS, expression parsing, function call stack, undo history).',
       'Queue = FIFO (BFS, print jobs, message queues); implement with circular ring buffer or linked list for O(1) dequeue.',
@@ -679,6 +761,19 @@ export const dsaModule2Lessons: ConceptLesson[] = [
         title: 'Level-Up Pattern: Monotonic Stack',
         paragraphs: [
           'Suppose you want the next warmer day for every temperature in [73, 74, 75, 71, 69, 72]. Keep a stack of waiting indices in decreasing order: when 72 arrives, pop 69 and 71—both just found their next warmer day in O(n) total!',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Two-Stack Queue & Monotonic Deque Tricks',
+          body: 'Using a Monotonic **Deque** (`pushBack` + pop smaller back + pop expired front `i - k`) solves Sliding Window Maximum in pure `O(n)` instead of `O(n log k)` heap overhead!',
+        },
+      },
+      {
+        id: 'monotonic-histogram',
+        title: 'Classic Hard Interview Upgrade: Largest Rectangle in Histogram',
+        paragraphs: [
+          'Whenever you scan bars left-to-right maintaining an **increasing Monotonic Stack**, any bar shorter than the stack top forces `top` to pop: the popped height’s maximum extendable width spans cleanly from the *new* stack top `(left boundary)` to the current index `i (right boundary)`.',
+          'Adding a sentinel `0` height at the end flushes every remaining bar in the same clean O(n) pass!',
         ],
       },
     ],

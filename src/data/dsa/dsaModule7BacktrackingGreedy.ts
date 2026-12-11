@@ -38,11 +38,17 @@ export const dsaModule7Lessons: ConceptLesson[] = [
       reveal: 'Early pruning chops off massive subtrees of the decision tree the moment a conflict appears!',
     },
     complexity: {
-      timeBest: 'O(N!) pruned',
-      timeAvg: 'Exponential / Factorial (heavily pruned)',
-      timeWorst: 'O(2ⁿ) Subsets · O(N!) Permutations',
+      timeBest: 'O(N) (early match / heavy constraint pruning)',
+      timeAvg: 'O(2ⁿ) – O(N!) (pruned decision tree)',
+      timeWorst: 'O(n · 2ⁿ) Subsets · O(n · N!) Permutations',
       space: 'O(N) recursion stack',
       scaleExample: 'Backtracking N ≤ 15 easily; beyond N ≈ 20 switch to Greedy or DP',
+    },
+    glossary: {
+      'Backtracking': 'Depth-first search over a decision tree that undoes partial choices whenever a branch finishes or hits a constraint.',
+      'State Space Tree': 'Conceptual tree where each edge represents a decision and each leaf represents a candidate solution.',
+      'Pruning': 'Abandoning an entire subtree early once partial constraints prove no valid solution can exist underneath.',
+      'Unchoose Step': 'Restoring mutable state (popping from path or clearing a visited flag) after returning from recursion.',
     },
     feynmanPrompt:
       'Write down the 3-step template (`Choose → Explore → Unchoose`) and explain why the `Unchoose` line is essential.',
@@ -78,6 +84,19 @@ export const dsaModule7Lessons: ConceptLesson[] = [
         paragraphs: [
           'Use a `startIndex` parameter for Subsets and Combinations so you never pick earlier elements again (avoiding `[1,2]` and `[2,1]` duplicates). Use a `used[]` boolean array for Permutations where order matters.',
         ],
+      },
+      {
+        id: 'pruning-and-duplicate-skipping',
+        title: 'Pruning & Duplicate Skipping Patterns',
+        paragraphs: [
+          'Sorting the input first turns duplicate-handling into a one-line guard: `if (i > start && nums[i] === nums[i - 1]) continue` for combinations, or `if (i > 0 && nums[i] === nums[i - 1] && !used[i - 1]) continue` for permutations.',
+          'Aggressive constraint pruning—such as stopping immediately when `remaining < candidates[i]` on sorted inputs—cuts real execution time by orders of magnitude while preserving correctness.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Choose → Explore → Unchoose Invariant',
+          body: 'Whatever state you mutate before the recursive call (`path.push`, `used[i] = true`, `board[r][c] = "#"`) must be symmetrically reverted immediately after the call returns.',
+        },
       },
     ],
     codeBlueprints: [
@@ -198,6 +217,12 @@ export const dsaModule7Lessons: ConceptLesson[] = [
       space: 'O(n)',
       scaleExample: 'Huffman Coding compresses typical English text by ~40–50% losslessly',
     },
+    glossary: {
+      'Greedy Choice Property': 'A globally optimal solution can be constructed by making a locally optimal choice at each step without backtracking.',
+      'Exchange Argument': 'Proof technique showing any optimal solution can be swapped step-by-step into the greedy solution without hurting its score.',
+      'Interval Scheduling': 'Sorting intervals by earliest finish time to maximize the number of non-overlapping tasks.',
+      'Counterexample Test': 'Constructing a tiny adversarial input (like coins [1, 3, 4] for target 6) to disprove a false greedy hunch fast.',
+    },
     feynmanPrompt:
       'Give one example where Greedy works (e.g. US coins [1,5,10,25]) and one where Greedy FAILS (e.g. coins [1,3,4] for target 6).',
     keyTakeaways: [
@@ -232,6 +257,19 @@ export const dsaModule7Lessons: ConceptLesson[] = [
         paragraphs: [
           'Consider coins [1, 3, 4] and target 6. Greedy grabs 4 first, leaving 2 → 4+1+1 = 3 coins. Optimal is 3+3 = 2 coins! Whenever a local choice locks you out of a better combination, you need Dynamic Programming.',
         ],
+      },
+      {
+        id: 'exchange-arguments-greedy-check',
+        title: 'Proving Greedy Choices Safe via Exchange Arguments',
+        paragraphs: [
+          'Before coding a greedy solution, test your rule on small adversarial inputs (3–4 elements). If the greedy pick breaks on `[1, 3, 4]`, pivot immediately to DP instead of patching heuristics.',
+          'When greedy does hold—such as Activity Selection sorted by earliest end time or Jump Game tracking farthest reach—an exchange argument shows any optimal plan can swap its first step for the greedy choice with zero loss.',
+        ],
+        callout: {
+          kind: 'insight',
+          title: 'Two-Minute Greedy Sanity Check',
+          body: 'Ask: "Can taking the locally best item right now ever block a globally better pair later?" If yes (as in 0/1 Knapsack), greedy is unsafe.',
+        },
       },
     ],
     codeBlueprints: [
