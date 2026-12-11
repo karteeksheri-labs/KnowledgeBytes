@@ -11,6 +11,13 @@ import { LessonPage } from '@/pages/LessonPage';
 import { KnowledgeGraphPage } from '@/pages/KnowledgeGraphPage';
 import { FlashcardReviewPage } from '@/pages/FlashcardReviewPage';
 import { HardwareExplorer3DPage } from '@/pages/HardwareExplorer3DPage';
+import { AiExplorer3DPage } from '@/pages/AiExplorer3DPage';
+import { useParams } from 'react-router-dom';
+
+const TestExplorer3DRouter = () => {
+  const { trackSlug } = useParams<{ trackSlug?: string }>();
+  return trackSlug === 'artificial-intelligence' ? <AiExplorer3DPage /> : <HardwareExplorer3DPage />;
+};
 
 function renderAt(initialPath: string) {
   return render(
@@ -25,7 +32,7 @@ function renderAt(initialPath: string) {
           <Route path="/courses/:trackSlug/lessons/:slug" element={<LessonPage />} />
           <Route path="/courses/:trackSlug/graph" element={<KnowledgeGraphPage />} />
           <Route path="/courses/:trackSlug/review" element={<FlashcardReviewPage />} />
-          <Route path="/courses/:trackSlug/explore-3d" element={<HardwareExplorer3DPage />} />
+          <Route path="/courses/:trackSlug/explore-3d" element={<TestExplorer3DRouter />} />
           <Route path="/review" element={<FlashcardReviewPage />} />
         </Routes>
       </MemoryRouter>
@@ -34,8 +41,9 @@ function renderAt(initialPath: string) {
 }
 
 describe('KnowledgeBytes Multi-Course App integration', () => {
-  it('renders HomePage with 7 courses, interactive hero tabs, and theme toggle', () => {
+  it('renders HomePage with 8 courses, interactive hero tabs, and theme toggle', () => {
     renderAt('/');
+    expect(screen.getByText(/Artificial Intelligence: Zero to Frontier/i)).toBeInTheDocument();
     expect(screen.getByText(/Data Structures & Algorithms: Visual Mastery/i)).toBeInTheDocument();
     expect(screen.getByText(/Computer Hardware: 3D Component Architecture/i)).toBeInTheDocument();
 
@@ -52,11 +60,55 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('opens Courses dropdown switcher to list all 7 tracks', () => {
+  it('opens Courses dropdown switcher to list all 8 tracks', () => {
     renderAt('/');
     const switcher = screen.getByRole('button', { name: /Switch course/i });
     fireEvent.click(switcher);
-    expect(screen.getByText(/Active Interactive Courses \(7\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active Interactive Courses \(8\)/i)).toBeInTheDocument();
+  });
+
+  it('renders Flagship AI Course in Everyone Mode by default, filters 180+ AI Terminology Encyclopedia, and toggles Go Deeper inside a lab', async () => {
+    renderAt('/courses/artificial-intelligence');
+    expect(
+      screen.getByRole('heading', { name: /Artificial Intelligence: Zero to Frontier/i })
+    ).toBeInTheDocument();
+
+    // Everyone mode active by default on this track
+    const everyoneBtn = screen.getByRole('button', { name: /Everyone \(Intuition First\)/i });
+    expect(everyoneBtn.className).toContain('bg-violet-600');
+
+    // Search 180+ AI Terminology Encyclopedia and jump into a live lab
+    const searchInput = screen.getByRole('searchbox', {
+      name: /Search AI terminology encyclopedia/i,
+    });
+    fireEvent.change(searchInput, { target: { value: 'Model Context Protocol' } });
+    const encyclopedia = screen.getByRole('region', { name: /AI Terminology Encyclopedia/i });
+    fireEvent.click(within(encyclopedia).getByRole('link', { name: /Open Lab/i }));
+
+    const lab = await screen.findByRole('region', {
+      name: /Interactive Lab: ReAct Agent & MCP Tool-Execution Loop Tracer/i,
+    });
+    // Deep sections are hidden in Everyone Mode until toggled
+    expect(screen.queryByRole('heading', { name: /Engineering Trade-Offs/i })).not.toBeInTheDocument();
+
+    // Toggle Go Deeper
+    fireEvent.click(screen.getByRole('button', { name: /^Go Deeper$/i }));
+    expect(await screen.findByRole('heading', { name: /Engineering Trade-Offs/i })).toBeInTheDocument();
+
+    // Auto-verify guided experiment in the AI lab
+    fireEvent.click(within(lab).getByRole('button', { name: /Allow Tools \/ MCP: ON/i }));
+    expect(within(lab).getByText(/1\/3 completed/i)).toBeInTheDocument();
+  });
+
+  it('renders 3D AI Latent & Neural Space Explorer and switches between 3D worlds', () => {
+    renderAt('/courses/artificial-intelligence/explore-3d');
+    expect(
+      screen.getByRole('heading', { name: /Inside Artificial Intelligence: Interactive 3D Worlds/i })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /2\. 3D Loss Landscape/i }));
+    expect(screen.getAllByText(/Adam Optimizer \(Cyan Sphere\)/i).length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole('button', { name: /3\. 3D Transformer Stack/i }));
+    expect(screen.getAllByText(/2\. Multi-Head Self-Attention/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it.each([
@@ -153,7 +205,9 @@ describe('KnowledgeBytes Multi-Course App integration', () => {
   it('renders Computer Hardware CoursePage and Full-PC 3D Teardown Explorer', async () => {
     renderAt('/courses/computer-hardware/explore-3d');
     expect(screen.getByText(/Inside a Computer: Interactive 3D Hardware Assembly/i)).toBeInTheDocument();
-    expect(await screen.findByText(/Full Desktop Computer 3D Assembly/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Full Desktop Computer 3D Assembly/i, {}, { timeout: 4000 })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Common Failure Symptoms/i)).toBeInTheDocument();
   });
 

@@ -9,8 +9,8 @@ describe('searchLessons & searchAllTracks', () => {
     expect(results).toHaveLength(32);
   });
 
-  it('returns all 127 lessons across tracks when query is empty and finds cross-track concepts', () => {
-    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(127);
+  it('returns all 147 lessons across tracks when query is empty and finds cross-track concepts', () => {
+    expect(searchAllTracks('', ALL_TRACKS)).toHaveLength(147);
 
     expect(searchAllTracks('Write skew', ALL_TRACKS)[0].lesson.slug).toBe('db-isolation');
     expect(searchAllTracks('Buffer frame', ALL_TRACKS)[0].lesson.slug).toBe('db-buffers');
@@ -49,5 +49,7 @@ describe('searchLessons & searchAllTracks', () => {
     expect(searchAllTracks('GPUDirect RDMA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-comm');
     expect(searchAllTracks('AoSoA', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-layout');
     expect(searchAllTracks('Bank Conflict', ALL_TRACKS)[0].lesson.slug).toBe('hpc-opt-gpu-mem');
+    expect(searchAllTracks('GRPO', ALL_TRACKS).some(hit => hit.lesson.slug === 'reasoning-models-test-time-compute')).toBe(true);
+    expect(searchAllTracks('Model Context Protocol', ALL_TRACKS).some(hit => hit.lesson.slug === 'ai-agents-tool-use-mcp')).toBe(true);
   });
 });

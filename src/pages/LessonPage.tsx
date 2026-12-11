@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -44,7 +45,8 @@ export const LessonPage: React.FC = () => {
     toggleBookmark,
     setLastVisited,
     completeExperiment,
-    setLearningDepth,
+    getEffectiveDepth,
+    setTrackLearningDepth,
   } = useLearning();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
@@ -113,7 +115,7 @@ export const LessonPage: React.FC = () => {
   const mod = getModuleForTrack(track, lesson.moduleId);
   const isCompleted = progress.completedLessons.includes(lesson.slug);
   const isBookmarked = progress.bookmarks.includes(lesson.slug);
-  const isBeginnerMode = progress.learningDepth === 'beginner';
+  const isBeginnerMode = getEffectiveDepth(track.slug, track.defaultDepth) === 'beginner';
   const showFullDetails = !isBeginnerMode || showDeepSectionsInBeginner;
 
   const experimentsDone = (progress.completedExperiments[lesson.slug] ?? []).length;
@@ -224,25 +226,25 @@ export const LessonPage: React.FC = () => {
                   <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-bold">
                     <button
                       type="button"
-                      onClick={() => setLearningDepth('beginner')}
+                      onClick={() => setTrackLearningDepth('beginner', track.slug)}
                       className={`rounded-md px-2 py-1 cursor-pointer ${
                         isBeginnerMode
                           ? 'bg-violet-600 text-white'
                           : 'text-[var(--text-secondary)]'
                       }`}
                     >
-                      Intuition
+                      {track.id === 'artificial-intelligence' ? 'Everyone' : 'Intuition'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setLearningDepth('full')}
+                      onClick={() => setTrackLearningDepth('full', track.slug)}
                       className={`rounded-md px-2 py-1 cursor-pointer ${
                         !isBeginnerMode
                           ? 'bg-violet-600 text-white'
                           : 'text-[var(--text-secondary)]'
                       }`}
                     >
-                      Full Depth
+                      {track.id === 'artificial-intelligence' ? 'Go Deeper' : 'Full Depth'}
                     </button>
                   </div>
 
@@ -432,8 +434,15 @@ export const LessonPage: React.FC = () => {
               </div>
             )}
 
-            {showFullDetails && (
-              <>
+            <AnimatePresence initial={false}>
+              {showFullDetails && (
+                <motion.div
+                  key="deep-dive-sections"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                >
                 {/* Deep-Dive Editorial Sections */}
                 <div className="space-y-8">
                   {lesson.sections.map((sec) => (
@@ -561,8 +570,9 @@ export const LessonPage: React.FC = () => {
                     ))}
                   </div>
                 </section>
-              </>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <LessonNotes lessonSlug={lesson.slug} feynmanPrompt={lesson.feynmanPrompt} />
 

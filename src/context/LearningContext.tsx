@@ -20,6 +20,7 @@ export interface LearningProgress {
   predictAnswers: Record<string, number>;
   srsCards: Record<string, SrsCardState>;
   learningDepth: LearningDepth;
+  trackDepthOverrides: Record<string, LearningDepth>;
   dailyActivity: Record<string, number>;
   bookmarks: string[];
   notes: Record<string, string>;
@@ -41,6 +42,8 @@ interface LearningContextValue {
   recordPrediction: (lessonSlug: string, optionIndex: number) => void;
   rateFlashcard: (slug: string, rating: ReviewRating) => void;
   setLearningDepth: (depth: LearningDepth) => void;
+  getEffectiveDepth: (trackSlug?: string, trackDefault?: LearningDepth) => LearningDepth;
+  setTrackLearningDepth: (depth: LearningDepth, trackSlug?: string) => void;
   toggleBookmark: (slug: string) => void;
   setLessonNote: (slug: string, note: string) => void;
   setLastVisited: (slug: string, trackSlug?: string) => void;
@@ -67,6 +70,7 @@ const defaultProgress: LearningProgress = {
   predictAnswers: {},
   srsCards: {},
   learningDepth: 'full',
+  trackDepthOverrides: {},
   dailyActivity: {},
   bookmarks: [],
   notes: {},
@@ -97,6 +101,7 @@ function parseProgressPayload(raw: string): LearningProgress {
     predictAnswers: parsed.predictAnswers ?? {},
     srsCards: parsed.srsCards ?? {},
     learningDepth: parsed.learningDepth === 'beginner' ? 'beginner' : 'full',
+    trackDepthOverrides: parsed.trackDepthOverrides ?? {},
     dailyActivity: parsed.dailyActivity ?? {},
     bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
     notes: parsed.notes ?? {},
@@ -335,6 +340,27 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setProgress((prev) => ({ ...prev, learningDepth }));
   }, []);
 
+  const getEffectiveDepth = useCallback(
+    (trackSlug?: string, trackDefault?: LearningDepth): LearningDepth => {
+      if (trackSlug && progress.trackDepthOverrides[trackSlug]) {
+        return progress.trackDepthOverrides[trackSlug];
+      }
+      if (trackDefault) return trackDefault;
+      return progress.learningDepth;
+    },
+    [progress.trackDepthOverrides, progress.learningDepth]
+  );
+
+  const setTrackLearningDepth = useCallback((depth: LearningDepth, trackSlug?: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      learningDepth: depth,
+      trackDepthOverrides: trackSlug
+        ? { ...prev.trackDepthOverrides, [trackSlug]: depth }
+        : prev.trackDepthOverrides,
+    }));
+  }, []);
+
   const toggleBookmark = useCallback((slug: string) => {
     setProgress((prev) => {
       const exists = prev.bookmarks.includes(slug);
@@ -399,6 +425,8 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         recordPrediction,
         rateFlashcard,
         setLearningDepth,
+        getEffectiveDepth,
+        setTrackLearningDepth,
         toggleBookmark,
         setLessonNote,
         setLastVisited,

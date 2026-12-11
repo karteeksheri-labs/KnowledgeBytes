@@ -1,4 +1,5 @@
 import type { ConceptLesson, Track } from '@/types/course';
+import { AI_TERMINOLOGY_ENTRIES } from '@/data/ai/aiTerminologyData';
 
 export interface SearchResultItem {
   track: Track;
@@ -67,6 +68,21 @@ export function searchAllTracks(query: string, tracks: Track[]): SearchResultIte
         )
       ) {
         score += 2;
+      }
+
+      if (
+        score === 0 &&
+        track.id === 'artificial-intelligence' &&
+        AI_TERMINOLOGY_ENTRIES.some(
+          (entry) =>
+            entry.lessonSlug === lesson.slug &&
+            (entry.term.toLowerCase().includes(q) ||
+              (entry.acronymExpansion?.toLowerCase().includes(q) ?? false) ||
+              entry.plainEnglish.toLowerCase().includes(q) ||
+              entry.deepTechnical.toLowerCase().includes(q))
+        )
+      ) {
+        score += 1;
       }
 
       if (score > 0) {

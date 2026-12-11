@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { ClusterPreview } from '@/components/hpc/ClusterPreview';
 import { CourseGlossary } from '@/components/lesson/CourseGlossary';
+import { AiUniversePreview } from '@/components/ai/AiUniversePreview';
+import { AiTerminologyAtlas } from '@/components/ai/AiTerminologyAtlas';
 import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { useLearning } from '@/context/LearningContext';
 import {
@@ -28,7 +30,8 @@ export const CoursePage: React.FC = () => {
   const { trackSlug } = useParams<{ trackSlug?: string }>();
   const track = (trackSlug ? getTrackBySlug(trackSlug) : undefined) ?? ALL_TRACKS[0];
 
-  const { progress, setLearningDepth } = useLearning();
+  const { progress, getEffectiveDepth, setTrackLearningDepth } = useLearning();
+  const effectiveDepth = getEffectiveDepth(track.slug, track.defaultDepth);
   const [selectedModule, setSelectedModule] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'saved' | 'incomplete'>('all');
 
@@ -140,7 +143,7 @@ export const CoursePage: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-500"
               >
                 <Box className="h-4 w-4" />
-                3D PC Teardown
+                {track.explorer3DLabel ?? '3D PC Teardown'}
               </Link>
             )}
             <Link
@@ -186,6 +189,8 @@ export const CoursePage: React.FC = () => {
           </Suspense>
         )}
 
+        {track.id === 'artificial-intelligence' && <AiUniversePreview />}
+
         {/* ZPD Recommended Next Banner + Learning Depth Toggle */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.05] px-4 py-3">
           <div className="flex items-center gap-2.5 text-xs">
@@ -206,16 +211,16 @@ export const CoursePage: React.FC = () => {
             <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
               {(
                 [
-                  { id: 'beginner', label: 'Intuition First' },
-                  { id: 'full', label: 'Full Depth' },
+                  { id: 'beginner', label: track.id === 'artificial-intelligence' ? '🌱 Everyone (Intuition First)' : 'Intuition First' },
+                  { id: 'full', label: track.id === 'artificial-intelligence' ? '🔬 Go Deeper (Full Math & Code)' : 'Full Depth' },
                 ] as const
               ).map((d) => (
                 <button
                   key={d.id}
                   type="button"
-                  onClick={() => setLearningDepth(d.id)}
+                  onClick={() => setTrackLearningDepth(d.id, track.slug)}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
-                    progress.learningDepth === d.id
+                    effectiveDepth === d.id
                       ? 'bg-violet-600 text-white'
                       : 'text-[var(--text-secondary)]'
                   }`}
@@ -226,6 +231,12 @@ export const CoursePage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {track.id === 'artificial-intelligence' && (
+          <div className="mt-4">
+            <AiTerminologyAtlas />
+          </div>
+        )}
 
         {track.lessons.some(lesson => lesson.glossary) && <div className="mt-4"><CourseGlossary key={track.id} track={track}/></div>}
 

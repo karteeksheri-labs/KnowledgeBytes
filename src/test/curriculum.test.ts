@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_TRACKS } from '@/data/tracksRegistry';
+import { AI_TERMINOLOGY_CATEGORIES, AI_TERMINOLOGY_ENTRIES } from '@/data/ai/aiTerminologyData';
 
 describe('KnowledgeBytes multi-course curriculum integrity', () => {
-  it('contains seven active tracks with globally unique lessons and simulators', () => {
-    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([28, 32, 12, 20, 12, 12, 11]);
+  it('contains eight active tracks with globally unique lessons and simulators', () => {
+    expect(ALL_TRACKS.map(t => t.lessons.length)).toEqual([20, 28, 32, 12, 20, 12, 12, 11]);
     const allLessons = ALL_TRACKS.flatMap((t) => t.lessons);
-    expect(allLessons).toHaveLength(127);
+    expect(allLessons).toHaveLength(147);
 
     const database = ALL_TRACKS.find(t => t.slug === 'database-internals')!;
     expect(database.modules).toHaveLength(4);
     expect(database.lessons.map(l => l.order)).toEqual(Array.from({ length: 11 }, (_, i) => i + 1));
     expect(database.lessons.at(-1)?.slug).toBe('db-recovery');
-    for (const track of ALL_TRACKS.slice(4, 6)) {
+    for (const slug of ['operating-systems', 'distributed-ai-infra'] as const) {
+      const track = ALL_TRACKS.find(t => t.slug === slug)!;
       expect(track.modules).toHaveLength(5);
       expect(track.lessons.map(l => l.order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
     }
@@ -141,6 +143,33 @@ describe('KnowledgeBytes multi-course curriculum integrity', () => {
         expect(slugs.has(edge.from)).toBe(true);
         expect(slugs.has(edge.to)).toBe(true);
       }
+    }
+  });
+
+  it('validates the flagship Artificial Intelligence track and 180+ term AI Terminology Encyclopedia', () => {
+    const aiTrack = ALL_TRACKS.find((t) => t.slug === 'artificial-intelligence');
+    expect(aiTrack).toBeDefined();
+    expect(aiTrack!.modules).toHaveLength(7);
+    expect(aiTrack!.lessons).toHaveLength(20);
+    expect(aiTrack!.lessons.map((l) => l.order)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(aiTrack!.defaultDepth).toBe('beginner');
+    expect(aiTrack!.has3DExplorer).toBe(true);
+
+    const aiSlugs = new Set(aiTrack!.lessons.map((l) => l.slug));
+    expect(AI_TERMINOLOGY_ENTRIES.length).toBeGreaterThanOrEqual(180);
+
+    const seenTerms = new Set<string>();
+    const coveredCats = new Set<string>();
+    for (const entry of AI_TERMINOLOGY_ENTRIES) {
+      expect(entry.plainEnglish.trim().length).toBeGreaterThan(10);
+      expect(entry.deepTechnical.trim().length).toBeGreaterThan(10);
+      expect(aiSlugs.has(entry.lessonSlug), entry.term).toBe(true);
+      expect(seenTerms.has(entry.term.toLowerCase()), entry.term).toBe(false);
+      seenTerms.add(entry.term.toLowerCase());
+      coveredCats.add(entry.category);
+    }
+    for (const cat of AI_TERMINOLOGY_CATEGORIES) {
+      expect(coveredCats.has(cat)).toBe(true);
     }
   });
 });

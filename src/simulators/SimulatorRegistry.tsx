@@ -9,6 +9,66 @@ const SIMULATOR_MAP: Record<
   SimulatorId,
   React.LazyExoticComponent<React.FC<{ lesson: ConceptLesson }>>
 > = {
+  'ai-core-paradigms': lazy(() =>
+    import('./ai/AiFoundationsMlLabs').then((m) => ({ default: m.AiParadigmsLab }))
+  ),
+  'ai-core-overfitting': lazy(() =>
+    import('./ai/AiFoundationsMlLabs').then((m) => ({ default: m.AiOverfittingLab }))
+  ),
+  'ai-core-gradient-descent': lazy(() =>
+    import('./ai/AiFoundationsMlLabs').then((m) => ({ default: m.AiGradientDescentLab }))
+  ),
+  'ai-core-supervised': lazy(() =>
+    import('./ai/AiFoundationsMlLabs').then((m) => ({ default: m.AiSupervisedLab }))
+  ),
+  'ai-core-unsupervised': lazy(() =>
+    import('./ai/AiFoundationsMlLabs').then((m) => ({ default: m.AiUnsupervisedLab }))
+  ),
+  'ai-core-rl-gridworld': lazy(() =>
+    import('./ai/AiFoundationsMlLabs').then((m) => ({ default: m.AiRlGridWorldLab }))
+  ),
+  'ai-core-mlp-xor': lazy(() =>
+    import('./ai/AiNeuralTransformerLabs').then((m) => ({ default: m.AiMlpXorLab }))
+  ),
+  'ai-core-backprop': lazy(() =>
+    import('./ai/AiNeuralTransformerLabs').then((m) => ({ default: m.AiBackpropLab }))
+  ),
+  'ai-core-vision-cnn': lazy(() =>
+    import('./ai/AiNeuralTransformerLabs').then((m) => ({ default: m.AiVisionCnnLab }))
+  ),
+  'ai-core-tokenizer': lazy(() =>
+    import('./ai/AiNeuralTransformerLabs').then((m) => ({ default: m.AiTokenizerLab }))
+  ),
+  'ai-core-embeddings': lazy(() =>
+    import('./ai/AiNeuralTransformerLabs').then((m) => ({ default: m.AiEmbeddingsLab }))
+  ),
+  'ai-core-attention': lazy(() =>
+    import('./ai/AiNeuralTransformerLabs').then((m) => ({ default: m.AiAttentionLab }))
+  ),
+  'ai-core-sampling': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiSamplingLab }))
+  ),
+  'ai-core-diffusion': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiDiffusionLab }))
+  ),
+  'ai-core-alignment': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiAlignmentLab }))
+  ),
+  'ai-core-reasoning': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiReasoningLab }))
+  ),
+  'ai-core-rag': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiRagLab }))
+  ),
+  'ai-core-lora': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiLoraLab }))
+  ),
+  'ai-core-agents': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiAgentsLab }))
+  ),
+  'ai-core-safety': lazy(() =>
+    import('./ai/AiGenAlignmentAppliedLabs').then((m) => ({ default: m.AiSafetyLab }))
+  ),
   'db-mvcc': databaseLab,
   'db-vacuum': databaseLab,
   'db-locks': databaseLab,

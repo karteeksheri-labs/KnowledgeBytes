@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ALL_TRACKS, getTrackBySlug } from '@/data/tracksRegistry';
 import { ClusterPreview } from '@/components/hpc/ClusterPreview';
+import { AiUniversePreview } from '@/components/ai/AiUniversePreview';
 import { useLearning } from '@/context/LearningContext';
 
 const SystemsPreview = lazy(() => import('@/components/lesson/SystemsPreview'));
@@ -53,7 +54,7 @@ const LEARNING_PILLARS = [
 
 export const HomePage: React.FC = () => {
   const { progress, currentStreakDays, todayActions, dailyGoal, dueCardSlugs } = useLearning();
-  const [heroTab, setHeroTab] = useState<'dsa' | 'sd' | 'hw' | 'hpc' | 'os' | 'ai' | 'db'>('dsa');
+  const [heroTab, setHeroTab] = useState<'ai-main' | 'dsa' | 'sd' | 'hw' | 'hpc' | 'os' | 'ai' | 'db'>('ai-main');
   const [heroTarget, setHeroTarget] = useState<number>(64);
   const [heroDemoMode, setHeroDemoMode] = useState<'CP' | 'AP'>('CP');
   const [heroCut, setHeroCut] = useState(false);
@@ -111,19 +112,27 @@ export const HomePage: React.FC = () => {
             </h1>
 
             <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
-              Master <strong>Data Structures &amp; Algorithms</strong> from absolute zero,{' '}
-              <strong>System Design</strong> at scale, <strong>3D Computer Hardware</strong>, <strong>High Performance Computing</strong>, <strong>Operating Systems</strong>, <strong>Distributed AI</strong>, and <strong>Database Internals</strong>{' '}
-              through everyday analogies, live step-by-step visualizers, and spaced repetition.
+              Explore <strong>Artificial Intelligence</strong> from absolute zero with an optional{' '}
+              <strong>Go Deeper</strong> lens, plus <strong>Data Structures &amp; Algorithms</strong>,{' '}
+              <strong>System Design</strong>, <strong>3D Computer Hardware</strong>, <strong>High Performance Computing</strong>, <strong>Operating Systems</strong>, <strong>Distributed AI</strong>, and <strong>Database Internals</strong>{' '}
+              through everyday analogies, live visualizers, and spaced repetition.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
+                to="/courses/artificial-intelligence"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
+              >
+                <Sparkles className="h-4 w-4" />
+                Start Main AI Course (20 Labs)
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
                 to="/courses/dsa"
-                className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-violet-700 transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-violet-500/40 bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-700 dark:text-violet-300 hover:border-violet-500 transition-colors"
               >
                 <Zap className="h-4 w-4" />
-                Start Visual DSA Course (28 Labs)
-                <ArrowRight className="h-4 w-4" />
+                Visual DSA
               </Link>
               <Link
                 to="/courses/system-design"
@@ -170,6 +179,7 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-bold">
                 {(
                   [
+                    { id: 'ai-main', label: 'AI Studio' },
                     { id: 'dsa', label: 'DSA Race' },
                     { id: 'sd', label: 'CAP Lab' },
                     { id: 'hw', label: 'CPU Pipeline' },
@@ -195,6 +205,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
+            {heroTab === 'ai-main' && <AiUniversePreview compact />}
             {(heroTab === 'os' || heroTab === 'ai' || heroTab === 'db') && <Suspense fallback={<p className="p-5 text-sm">Loading preview…</p>}>
               <SystemsPreview key={heroTab} course={heroTab === 'os' ? 'operating-systems' : heroTab === 'ai' ? 'distributed-ai-infra' : 'database-internals'} compact/>
             </Suspense>}
@@ -453,12 +464,19 @@ export const HomePage: React.FC = () => {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="rounded-full px-3 py-1 font-mono text-[10px] font-bold text-white"
-                        style={{ backgroundColor: track.accentColor }}
-                      >
-                        {track.category.toUpperCase()}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="rounded-full px-3 py-1 font-mono text-[10px] font-bold text-white"
+                          style={{ backgroundColor: track.accentColor }}
+                        >
+                          {track.category.toUpperCase()}
+                        </span>
+                        {track.defaultDepth === 'beginner' && (
+                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                            Everyone → Deep Dive
+                          </span>
+                        )}
+                      </div>
                       <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
                         {track.modules.length} Mod · {track.lessons.length} Labs
                       </span>
@@ -515,7 +533,7 @@ export const HomePage: React.FC = () => {
                           className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"
                         >
                           <Box className="h-3.5 w-3.5" />
-                          3D PC Teardown
+                          {track.explorer3DLabel ?? '3D PC Teardown'}
                         </Link>
                       )}
                     </div>

@@ -4,7 +4,51 @@ import type { HpcLabId } from '@/data/hpc/activities';
 import type { OsLabId } from '@/data/operatingSystems/activities';
 import type { InferenceLabId } from '@/data/inference/activities';
 
+export type AiCoreSimulatorId =
+  | 'ai-core-paradigms'
+  | 'ai-core-overfitting'
+  | 'ai-core-gradient-descent'
+  | 'ai-core-supervised'
+  | 'ai-core-unsupervised'
+  | 'ai-core-rl-gridworld'
+  | 'ai-core-mlp-xor'
+  | 'ai-core-backprop'
+  | 'ai-core-vision-cnn'
+  | 'ai-core-tokenizer'
+  | 'ai-core-embeddings'
+  | 'ai-core-attention'
+  | 'ai-core-sampling'
+  | 'ai-core-diffusion'
+  | 'ai-core-alignment'
+  | 'ai-core-reasoning'
+  | 'ai-core-rag'
+  | 'ai-core-lora'
+  | 'ai-core-agents'
+  | 'ai-core-safety';
+
+export type AiTerminologyCategory =
+  | 'Core Paradigms'
+  | 'Classical ML'
+  | 'Neural Nets & Vision'
+  | 'NLP & Tokenization'
+  | 'Transformers & LLMs'
+  | 'Generative & Multimodal'
+  | 'Alignment & Reasoning'
+  | 'RAG, Agents & Safety';
+
+export interface AiTerminologyEntry {
+  id: string;
+  term: string;
+  acronymExpansion?: string;
+  category: AiTerminologyCategory;
+  plainEnglish: string;
+  deepTechnical: string;
+  relatedTerms: string[];
+  lessonSlug: string;
+}
+
 export type SimulatorId =
+  | AiCoreSimulatorId
   | DatabaseLabId
   | OsLabId
   | InferenceLabId
@@ -308,6 +352,8 @@ export interface Track {
   description: string;
   accentColor: string;
   has3DExplorer?: boolean;
+  explorer3DLabel?: string;
+  defaultDepth?: 'beginner' | 'full';
   status: 'active' | 'coming-soon';
   modules: CourseModule[];
   lessons: ConceptLesson[];

@@ -149,9 +149,9 @@ export const TopNav: React.FC = () => {
                                   3D
                                 </span>
                               )}
-                              {track.slug === 'dsa' && (
+                              {track.slug === 'artificial-intelligence' && (
                                 <span className="rounded bg-violet-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-violet-600 dark:text-violet-300">
-                                  NEW
+                                  FLAGSHIP
                                 </span>
                               )}
                             </div>
@@ -205,7 +205,7 @@ export const TopNav: React.FC = () => {
                 }`}
               >
                 <Box className="h-3.5 w-3.5 shrink-0" />
-                3D PC Teardown
+                {activeTrack.explorer3DLabel ?? '3D PC Teardown'}
               </Link>
             )}
             <Link
@@ -326,7 +326,7 @@ export const TopNav: React.FC = () => {
             }`}
           >
             <Box className="h-3.5 w-3.5" />
-            3D Teardown
+            {activeTrack.explorer3DLabel ?? '3D Teardown'}
           </Link>
         )}
         <Link

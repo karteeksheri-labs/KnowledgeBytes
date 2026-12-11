@@ -11,10 +11,16 @@ import { KnowledgeGraphPage } from './pages/KnowledgeGraphPage';
 import { LessonPage } from './pages/LessonPage';
 import { FlashcardReviewPage } from './pages/FlashcardReviewPage';
 import { HardwareExplorer3DPage } from './pages/HardwareExplorer3DPage';
+import { AiExplorer3DPage } from './pages/AiExplorer3DPage';
 
 const LegacySystemDesignLessonRedirect: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   return <Navigate to={`/courses/system-design/lessons/${slug ?? ''}`} replace />;
+};
+
+const TrackExplorer3DRouter: React.FC = () => {
+  const { trackSlug } = useParams<{ trackSlug?: string }>();
+  return trackSlug === 'artificial-intelligence' ? <AiExplorer3DPage /> : <HardwareExplorer3DPage />;
 };
 
 export const AppShell: React.FC = () => {
@@ -32,7 +38,7 @@ export const AppShell: React.FC = () => {
           <Route path="/courses/:trackSlug/lessons/:slug" element={<LessonPage />} />
           <Route path="/courses/:trackSlug/graph" element={<KnowledgeGraphPage />} />
           <Route path="/courses/:trackSlug/review" element={<FlashcardReviewPage />} />
-          <Route path="/courses/:trackSlug/explore-3d" element={<HardwareExplorer3DPage />} />
+          <Route path="/courses/:trackSlug/explore-3d" element={<TrackExplorer3DRouter />} />
 
           {/* Global Interleaved Spaced-Repetition Queue */}
           <Route path="/review" element={<FlashcardReviewPage />} />
@@ -80,6 +86,9 @@ export const AppShell: React.FC = () => {
             </Link>
             <Link to="/courses/computer-hardware/explore-3d" className="block hover:text-[var(--accent-primary)]">
               Interactive 3D PC Teardown
+            </Link>
+            <Link to="/courses/artificial-intelligence/explore-3d" className="block hover:text-[var(--accent-primary)]">
+              3D AI Latent &amp; Neural Space
             </Link>
           </div>
           <div className="space-y-1.5">

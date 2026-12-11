@@ -1,6 +1,6 @@
 # KnowledgeBytes
 
-An interactive, visual-first engineering knowledge database spanning a complete **7-Course, 39-Module, 127-Lab Curriculum** across DSA, System Design, Computer Hardware 3D, High Performance Computing, Operating Systems, Distributed AI &amp; Inference Systems, and Database Internals—featuring live interactive simulators, guided experiments, trade-off matrices, production case studies, and concept quizzes.
+An interactive, visual-first engineering knowledge database spanning a complete **8-Course, 46-Module, 147-Lab Curriculum** across Artificial Intelligence (with Everyone → Go Deeper lens, 180+ term Encyclopedia & 3D Latent Space), DSA, System Design, Computer Hardware 3D, High Performance Computing, Operating Systems, Distributed AI &amp; Inference Systems, and Database Internals—featuring live interactive simulators, guided experiments, trade-off matrices, production case studies, and concept quizzes.
 
 ## Local Development
 

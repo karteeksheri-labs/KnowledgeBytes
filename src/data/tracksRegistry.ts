@@ -1,4 +1,5 @@
 import type { ConceptLesson, Track } from '@/types/course';
+import { artificialIntelligenceTrack } from './artificialIntelligenceTrack';
 import { dsaTrack } from './dsaTrack';
 import { systemDesignTrack } from './systemDesignTrack';
 import { computerHardwareTrack } from './computerHardwareTrack';
@@ -8,7 +9,16 @@ import { inferenceTrack } from './inferenceTrack';
 
 import { databaseTrack } from './databaseTrack';
 
-export const ALL_TRACKS: Track[] = [dsaTrack, systemDesignTrack, computerHardwareTrack, hpcTrack, operatingSystemsTrack, inferenceTrack, databaseTrack];
+export const ALL_TRACKS: Track[] = [
+  artificialIntelligenceTrack,
+  dsaTrack,
+  systemDesignTrack,
+  computerHardwareTrack,
+  hpcTrack,
+  operatingSystemsTrack,
+  inferenceTrack,
+  databaseTrack,
+];
 
 export function getTrackBySlug(slug: string): Track | undefined {
   return ALL_TRACKS.find((t) => t.slug === slug);
